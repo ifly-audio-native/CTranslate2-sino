@@ -9,11 +9,13 @@
 - [ ] MLU
 - [ ] NPU
 - [ ] DCU
+- [ ] NVIDIA (CUDA source build)
 - [ ] platform-independent (docs, build, frontend)
 
 ## Verification
 
-- [ ] Built only the affected backends
+- [ ] Listed wheel names and hashes or source commits, SDK and build flags
+- [ ] Built the affected backends or explained why no build is needed
 - [ ] `ctest` on a test-enabled build (or explained why it does not apply)
 - [ ] Relevant Python tests in an isolated environment
 - [ ] Text, timestamps and device selection compared before and after

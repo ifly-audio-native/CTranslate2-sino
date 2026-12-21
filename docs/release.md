@@ -1,6 +1,6 @@
 # Versions and packages
 
-The project version identifies the combined source tree. CTranslate2 and faster-whisper retain separate upstream package versions. The current release is v1.0.0.
+The project version identifies the combined source tree. CTranslate2 and faster-whisper retain separate upstream package versions. The current release is [v1.0.0](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0).
 
 | Component | Version | How to select it |
 | --- | --- | --- |

@@ -1,0 +1,71 @@
+{
+  "suite": "integration",
+  "models": [
+    {
+      "model": "tiny",
+      "device": "cuda",
+      "compute_type": "float16",
+      "nonempty": true,
+      "timestamps": true,
+      "segments": 1,
+      "reference_match": true
+    },
+    {
+      "model": "tiny.en",
+      "device": "cuda",
+      "compute_type": "float16",
+      "nonempty": true,
+      "timestamps": true,
+      "segments": 2
+    },
+    {
+      "model": "base.en",
+      "device": "cuda",
+      "compute_type": "float16",
+      "nonempty": true,
+      "timestamps": true,
+      "segments": 1
+    },
+    {
+      "model": "small",
+      "device": "cuda",
+      "compute_type": "float16",
+      "nonempty": true,
+      "timestamps": true,
+      "segments": 1
+    },
+    {
+      "model": "small.en",
+      "device": "cuda",
+      "compute_type": "float16",
+      "nonempty": true,
+      "timestamps": true,
+      "segments": 1
+    },
+    {
+      "model": "distil-large-v3.5-ct2",
+      "device": "cuda",
+      "compute_type": "float16",
+      "nonempty": true,
+      "timestamps": true,
+      "segments": 2
+    },
+    {
+      "model": "large-v3",
+      "device": "cuda",
+      "compute_type": "float16",
+      "nonempty": true,
+      "timestamps": true,
+      "segments": 1
+    }
+  ],
+  "status": "PASS",
+  "environment": {
+    "platform": "ppu",
+    "device": "cuda",
+    "visible_devices": 1,
+    "backend": "4.9.3+ppu.1.0.0",
+    "frontend": "1.2.1+sino.1.0.0",
+    "python": "3.10.13"
+  }
+}

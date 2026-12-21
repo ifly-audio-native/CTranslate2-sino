@@ -2,7 +2,8 @@
 
 ## Before preparing a draft
 
-- [ ] Confirm the repository, the default branch and the review team. Configure private reporting and active CODEOWNERS entries before enforcing owner reviews.
+- [ ] Confirm the repository, default branch, code owners and a review path for changes by a code owner. Check whether branch protection is available for the current visibility and plan.
+- [ ] Check the [security policy](../SECURITY.md) and who receives confidential reports.
 - [ ] Record the reviewed commit, its tree and the annotated tag target. Match them to the verified build inputs.
 - [ ] Verify the test scope, device, model and input hashes for each reported result.
 - [ ] Check the five backends, shared frontend and approved notices. Preserve the Hygon vendor payload and ship its separate LICENSE-NOTICE.md with the wheel.
@@ -16,7 +17,14 @@
 - [ ] Match each downloaded wheel pair to its device results. Install the downloaded pairs and verify the JFK transcript on all five platforms.
 - [ ] Confirm all checks and explicit publication approval before publishing.
 
+## Before opening a private repository
+
+- [ ] Obtain explicit approval for the visibility change. Review the repository history, tags, releases, attachments and Actions logs that will become public.
+- [ ] Check the main branch rules and the review path for maintainer-authored changes. Authors cannot approve their own pull requests.
+- [ ] Once public, enable and verify private vulnerability reporting, then verify the effective rules for main. Confirm that a contributor can reach the reporting form without filing an issue.
+- [ ] Check the release and download links from a signed-out browser after the visibility change.
+
 ## After publishing
 
-- [ ] Check the published release workflow, public download links and documentation.
+- [ ] Check the published release workflow, download links and documentation using an account with read access.
 - [ ] Preserve the verified tag, hashes and evidence. Issue a new version for corrections.

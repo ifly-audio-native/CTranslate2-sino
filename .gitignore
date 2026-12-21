@@ -35,6 +35,8 @@ __pycache__/
 
 # Environments and local functional reports
 /.venv-cuda/
+/.venv-convert/
+/.venv-test/
 /tests/results/
 /transcripts/
 /results.json

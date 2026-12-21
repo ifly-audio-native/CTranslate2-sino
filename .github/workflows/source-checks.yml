@@ -25,8 +25,16 @@ jobs:
           python scripts/run_platform_tests.py --help
           python scripts/transcribe.py --help
           python scripts/release/verify_assets.py --help
-          for f in scripts/build/*.sh scripts/release/*.sh; do bash -n "$f"; done
-          for f in scripts/build/*.json docs/input-hashes.json; do python -m json.tool "$f" >/dev/null; done
+          python scripts/build/fetch_assets.py --list --group all >/dev/null
+          python scripts/release/verify_pair.py --help
+          python scripts/verify/models.py --help
+          for f in scripts/build/*.sh scripts/release/*.sh scripts/verify/*.sh docker/*.sh; do bash -n "$f"; done
+          for f in scripts/build/*.json docs/input-hashes.json docs/model-sources.json docs/testing/*.json; do python -m json.tool "$f" >/dev/null; done
           for target in mlu musa ascend; do python scripts/build/backend.py "$target" unused --prepare-only; done
       - name: Check documentation and test inputs
         run: python scripts/verify/docs.py
+      - name: Test public tools without accelerators
+        run: |
+          python -m pip install --only-binary=:all: -r scripts/requirements-test.txt
+          python scripts/verify/report.py docs/testing/integration.example.json
+          python -m unittest discover -s scripts/tests -p 'test_*.py' -v

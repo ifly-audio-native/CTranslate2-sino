@@ -1,5 +1,7 @@
 # Installation · ctranslate2-sino v1.0.0
 
+Download assets from [v1.0.0](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0). The filenames below are case-sensitive. For the scripts, clone [the repository](https://github.com/ifly-audio-native/CTranslate2-sino) and run them from its root. The [model guide](models.md) covers test inputs.
+
 Choose **one** backend for the machine and the shared frontend `faster_whisper-1.2.1+sino.1.0.0-py3-none-any.whl`. All accelerator wheels install the same ctranslate2 distribution. Use a fresh environment per platform and explicit filenames; the Python tag does not select the hardware. Obtain SDKs and drivers from their vendors. These files contain no driver or SDK installer.
 
 | Platform | CT2 wheel | device |
@@ -31,6 +33,14 @@ NVIDIA A800 uses the [CUDA source build](guide.md#nvidia-a800). Its device name 
 Make just one accelerator visible via its vendor runtime. Activate the SDK environment, including CANN and the driver libraries for Ascend, Neuware for MLU or DTK for DCU. Avoid adding a previous CT2 build to LD_LIBRARY_PATH. Ensure TVM-FFI can load for MUSA. Use the attention guide for optional kernels. For DCU also set `export CT2_CUDA_ALLOW_FP16=1`. Use a nonprivileged account defined in the container image. Confirm that the single visible device can be queried before loading the model. With CANN, use the logical index 0 when the runtime already exposes only one device. Check the device mapping inside the container.
 
 ## 2. Verify and install
+
+From the current main checkout, use the offline checker below before installing a selective download. It pins the v1.0.0 manifest digest and checks both wheel archives and the Hygon notice when applicable. Use a single platform key from `ppu`, `musa`, `mlu`, `npu`, `dcu`.
+
+```bash
+python3.10 scripts/release/verify_pair.py ppu "$HOME/ct2-wheels"
+```
+
+The original release tag supports the shell procedure below. Prefer a trusted copy of the manifest. The v1.0.0 SHA256SUMS digest is `a8a813b38468dae52aee5a63cbc1a852689390be7b28ed2ac30dfea6880087a4`.
 
 The example is for PPU. Replace BACKEND and DEVICE with the exact table entries. With a complete download run `sha256sum -c SHA256SUMS`. A selective download can use the loop below. Use a trusted copy of the checksum file. Hygon users also need the matching LICENSE-NOTICE.md.
 

@@ -1,12 +1,14 @@
 # Whisper 用户指南
 
-[English](guide.md) · [项目首页](../README_zh.md)
+[English](guide.md) · [项目首页](../README.md)
+
+可使用[依赖镜像](../docker/README.md)直接编译，或挂载 Release 的 wheel 做单卡冒烟。
 
 ## 1. 选择后端
 
 以下命令从源码根目录用 Bash 执行。使用 Linux、CPython 3.10 和一张可见设备卡。每个平台使用独立环境。按[安装表](installation.md)准备 SDK、驱动和对应的 Python 设备名。NVIDIA 使用下方的 CUDA 编译步骤。
 
-下面以 PPU 为例，假设已下载全部 13 个附件。只下载所选平台的文件时按[选择性校验步骤](installation.md#2-verify-and-install)操作。其他平台按表替换后端文件名。使用海光时保留配套声明文件并先执行 `export CT2_CUDA_ALLOW_FP16=1`。
+在 [v1.0.0 发布页](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0) 下载附件。下面以 PPU 为例，假设已下载全部 13 个附件。只下载所选平台的文件时按[选择性校验步骤](installation.md#2-verify-and-install)操作。其他平台按表替换后端文件名。使用海光时保留配套声明文件并先执行 `export CT2_CUDA_ALLOW_FP16=1`。
 
 ```bash
 set -e
@@ -57,15 +59,15 @@ python scripts/run_platform_tests.py --platform "$PLATFORM" --suite env
 
 ## 2. 准备模型与音频
 
-已有本地 CT2 模型时，设置 `MODELS` 和 `JFK` 后即可使用。需要转换时，以下命令以 tiny 为例。建议在另一个装有 CT2 转换工具的环境中安装转换依赖。
+七模型来源、转换命令和输入校验见[模型准备表](models.md)。已有本地 CT2 模型时，设置 `MODELS` 和 `JFK` 后即可使用。需要转换时，以下命令以 tiny 为例。建议在另一个装有 CT2 转换工具的环境中安装转换依赖。
 
 ```bash
 set -e
 export MODELS="$HOME/models"
 export JFK="$HOME/audio/jfk.flac"
 mkdir -p "$MODELS" "$(dirname "$JFK")"
-python -m pip install "transformers[torch]>=4.23,<5"
-ct2-transformers-converter --model openai/whisper-tiny --output_dir "$MODELS/tiny" \
+python -m pip install "transformers[torch]>=4.45,<5"
+ct2-transformers-converter --model openai/whisper-tiny --revision 169d4a4341b33bc18d8881c4b69c2e104e1cc0af --output_dir "$MODELS/tiny" \
   --quantization float16 --copy_files tokenizer.json preprocessor_config.json
 ```
 
@@ -76,20 +78,27 @@ curl -fsSL https://raw.githubusercontent.com/SYSTRAN/faster-whisper/9fa78645d791
 echo "63a4b1e4c1dc655ac70961ffbf518acd249df237e5a0152faae9a4a836949715  $JFK" | sha256sum -c -
 ```
 
+使用当前 main 的[测试工具](testing.md)也可以按清单下载和校验 JFK。选择这一方式时，执行下列命令代替上面的 curl 和校验命令。
+
+```bash
+python scripts/build/fetch_assets.py --group jfk
+export JFK="$PWD/faster-whisper/tests/data/jfk.flac"
+```
+
 ## 3. 运行转写
 
 回到加速卡推理环境并设置相同的模型与音频路径。日常转写可以使用自己的英语录音，功能测试使用固定 JFK 音频。
 
 ```bash
 export MODELS="$HOME/models"
-export JFK="$HOME/audio/jfk.flac"
+export JFK="${JFK:-$HOME/audio/jfk.flac}"
 export MODEL="$MODELS/tiny"
 export AUDIO="$JFK"
 python scripts/transcribe.py --model "$MODEL" --audio "$AUDIO" --device "$DEVICE" \
   --compute-type float16 --language en --with-timestamps
 ```
 
-每行输出起点、终点和文本。传入 `--text-only` 可以只输出合并后的正文。[Python 示例](../README_zh.md#python-api)展示如何访问各段。PPU、MUSA 准备好所需运行库后可加 `--flash-attention`。MLU、昇腾使用[专用环境变量](flash-attention.md)。海光 CT2 4.8.3 不支持 FlashAttention。
+每行输出起点、终点和文本。传入 `--text-only` 可以只输出合并后的正文。[Python 示例](../README.md#python-api)展示如何访问各段。PPU、MUSA 准备好所需运行库后可加 `--flash-attention`。MLU、昇腾使用[专用环境变量](flash-attention.md)。海光 CT2 4.8.3 不支持 FlashAttention。
 
 ## 4. 验证安装
 
@@ -115,6 +124,8 @@ python scripts/run_platform_tests.py --platform "$PLATFORM" --suite integration 
 ```
 
 JSON 报告包含 `status`、`suite`、`environment` 和逐模型的 `models`。成功时退出码为 0。tiny 逐词比对 JFK，每个模型都检查非空输出、时间戳范围、设备及 FP16 精度。每次运行请使用新的报告文件名。
+
+[测试数据、JSON 格式和脱敏示例](testing.md)
 
 ## 5. 开发与测试
 

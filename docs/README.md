@@ -1,11 +1,13 @@
 # ctranslate2-sino documentation
 
-[English](../README.md) · [简体中文](../README_zh.md) · [User guide](guide.md) · [中文用户指南](guide_zh.md)
+[简体中文](../README.md) · [English](../README_EN.md) · [User guide](guide.md) · [中文用户指南](guide_zh.md)
 
 This repository contains the CTranslate2 backend at the root and a separately packaged [faster-whisper frontend](../faster-whisper/README.md). Both packages keep their original Python import names.
 
 | Task | Guide |
 | --- | --- |
+| Download the matching pair and checksums | [v1.0.0 release](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0) |
+| Prepare fixtures and inspect reports | [Testing guide](testing.md) · [Model inputs](models.md) |
 | Choose a device and matching SDK | [Supported platforms](supported-platforms.md) |
 | Install one backend and the shared frontend | [Installation and examples](installation.md) |
 | Compile the backend or build the frontend | [Source builds](build.md) · [Dependency environments](../docker/README.md) |

@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CTranslate2-sino functional test report v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["suite", "status", "models"],
+  "properties": {
+    "suite": {"enum": ["env", "smoke", "integration"]},
+    "status": {"enum": ["PASS", "FAIL"]},
+    "environment": {"$ref": "#/$defs/environment"},
+    "error": {"type": "string"},
+    "models": {
+      "type": "array",
+      "maxItems": 7,
+      "allOf": [{"items": {"$ref": "#/$defs/result"}}],
+      "prefixItems": [
+        {"properties": {"model": {"const": "tiny"}}, "required": ["reference_match"]},
+        {"properties": {"model": {"const": "tiny.en"}}},
+        {"properties": {"model": {"const": "base.en"}}},
+        {"properties": {"model": {"const": "small"}}},
+        {"properties": {"model": {"const": "small.en"}}},
+        {"properties": {"model": {"const": "distil-large-v3.5-ct2"}}},
+        {"properties": {"model": {"const": "large-v3"}}}
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "FAIL"}}},
+      "then": {"required": ["error"]},
+      "else": {
+        "required": ["environment"],
+        "not": {"required": ["error"]},
+        "oneOf": [
+          {"properties": {"suite": {"const": "env"}, "models": {"maxItems": 0}}},
+          {"properties": {"suite": {"const": "smoke"}, "models": {"minItems": 1, "maxItems": 1}}},
+          {"properties": {"suite": {"const": "integration"}, "models": {"minItems": 7}}}
+        ]
+      }
+    },
+    {
+      "if": {"properties": {"suite": {"const": "env"}}},
+      "then": {"properties": {"models": {"maxItems": 0}}}
+    },
+    {
+      "if": {"properties": {"suite": {"const": "smoke"}}},
+      "then": {"properties": {"models": {"maxItems": 1}}}
+    },
+    {
+      "if": {"properties": {"models": {"minItems": 1}}},
+      "then": {"required": ["environment"]}
+    },
+    {
+      "if": {"required": ["environment"]},
+      "then": {
+        "oneOf": [
+          {"properties": {"environment": {"properties": {"device": {"const": "cuda"}}}, "models": {"items": {"properties": {"device": {"const": "cuda"}}}}}},
+          {"properties": {"environment": {"properties": {"device": {"const": "mlu"}}}, "models": {"items": {"properties": {"device": {"const": "mlu"}}}}}},
+          {"properties": {"environment": {"properties": {"device": {"const": "ascend"}}}, "models": {"items": {"properties": {"device": {"const": "ascend"}}}}}}
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["platform", "device", "visible_devices", "backend", "frontend", "python"],
+      "properties": {
+        "platform": {"type": "string"},
+        "device": {"type": "string"},
+        "visible_devices": {"const": 1},
+        "backend": {"type": "string"},
+        "frontend": {"enum": ["1.2.1", "1.2.1+sino.1.0.0"]},
+        "python": {"type": "string", "minLength": 1}
+      },
+      "oneOf": [
+        {"properties": {"platform": {"const": "ppu"}, "device": {"const": "cuda"}, "backend": {"const": "4.9.3+ppu.1.0.0"}}},
+        {"properties": {"platform": {"const": "musa"}, "device": {"const": "cuda"}, "backend": {"const": "4.9.3+musa.1.0.0"}}},
+        {"properties": {"platform": {"const": "dcu"}, "device": {"const": "cuda"}, "backend": {"const": "4.8.3+hygon.1.0.0"}}},
+        {"properties": {"platform": {"const": "mlu"}, "device": {"const": "mlu"}, "backend": {"const": "4.9.3+mlu.1.0.0"}}},
+        {"properties": {"platform": {"const": "npu"}, "device": {"const": "ascend"}, "backend": {"const": "4.9.3+ascend.1.0.0"}}},
+        {"properties": {"platform": {"const": "nvidia"}, "device": {"const": "cuda"}, "backend": {"const": "4.9.3"}}}
+      ],
+      "if": {"properties": {"platform": {"const": "nvidia"}}},
+      "else": {"properties": {"frontend": {"const": "1.2.1+sino.1.0.0"}}}
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "device", "compute_type", "nonempty", "timestamps", "segments"],
+      "properties": {
+        "model": {"type": "string"},
+        "device": {"enum": ["cuda", "mlu", "ascend"]},
+        "compute_type": {"const": "float16"},
+        "nonempty": {"const": true},
+        "timestamps": {"const": true},
+        "segments": {"type": "integer", "minimum": 1},
+        "reference_match": {"const": true}
+      },
+      "if": {"properties": {"model": {"const": "tiny"}}},
+      "else": {"not": {"required": ["reference_match"]}}
+    }
+  }
+}

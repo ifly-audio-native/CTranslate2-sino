@@ -9,11 +9,13 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from run_platform_tests import DEVICES, JFK_SHA256, MODELS
 
 PUBLIC = [
-    "README.md", "README_zh.md", "CHANGELOG.md", "docs/README.md",
+    "README.md", "README_EN.md", "README_zh.md", "CHANGELOG.md",
+    "docs/models.md", "docs/testing.md", "docs/README.md",
     "docs/guide.md", "docs/guide_zh.md", "docs/flash-attention.md",
     "docs/installation.md", "docs/benchmark.md", "docs/build.md",
     "docs/supported-platforms.md", "docs/release.md", "docker/README.md",
     "scripts/benchmark/README.md", "faster-whisper/README.md",
+    "SECURITY.md", "CONTRIBUTING.md", "docs/release-checklist.md",
 ]
 
 
@@ -38,8 +40,10 @@ def main():
                 ids = {re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings}
                 require(anchor in ids, f"{name}: missing anchor {ref}")
             links += 1
-    for name in ("README.md", "README_zh.md"):
+    for name in ("README.md", "README_EN.md"):
         text = files[name]
+        require("https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0" in text,
+                f"{name}: missing release link")
         require(all(f"`{key}`" in text for key in DEVICES), f"{name}: missing platform")
         require(all(f"`{model}`" in text for model in MODELS), f"{name}: missing model")
         require(not re.search(r"\bWER\b|\bthroughput\b|吞吐量|峰值显存", text, re.I),

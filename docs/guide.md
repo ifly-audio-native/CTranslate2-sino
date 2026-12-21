@@ -1,12 +1,14 @@
 # Whisper user guide
 
-[简体中文](guide_zh.md) · [README](../README.md)
+[简体中文](guide_zh.md) · [README](../README_EN.md)
+
+Use a [dependency image](../docker/README.md) to build from source or mount the release wheels for a single-device smoke test.
 
 ## 1. Select a backend
 
 Run the commands in Bash from the repository root. Use Linux, CPython 3.10 and one visible device. Keep a separate environment per platform. The [installation table](installation.md) maps each wheel to its SDK and Python device. For NVIDIA follow the CUDA build below.
 
-For a complete download of all 13 attachments, use this PPU example. For a selective download follow the [two-wheel procedure](installation.md#2-verify-and-install). Replace the PPU filename with the exact filename for your platform. On DCU also retain the Hygon notice and export `CT2_CUDA_ALLOW_FP16=1`.
+For a complete download of all 13 attachments from [v1.0.0](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0), use this PPU example. For a selective download follow the [two-wheel procedure](installation.md#2-verify-and-install). Replace the PPU filename with the exact filename for your platform. On DCU also retain the Hygon notice and export `CT2_CUDA_ALLOW_FP16=1`.
 
 ```bash
 set -e
@@ -57,15 +59,15 @@ python scripts/run_platform_tests.py --platform "$PLATFORM" --suite env
 
 ## 2. Prepare the model and recording
 
-If you already have converted local models, set `MODELS` and `JFK` to your own paths. Otherwise convert the tiny checkpoint in a conversion environment with the CT2 converter. The conversion dependencies can be kept separate from the device environment.
+See [model preparation](models.md) for all seven checkpoints and input checks. If you already have converted local models, set `MODELS` and `JFK` to your own paths. Otherwise convert the tiny checkpoint in a conversion environment with the CT2 converter. The conversion dependencies can be kept separate from the device environment.
 
 ```bash
 set -e
 export MODELS="$HOME/models"
 export JFK="$HOME/audio/jfk.flac"
 mkdir -p "$MODELS" "$(dirname "$JFK")"
-python -m pip install "transformers[torch]>=4.23,<5"
-ct2-transformers-converter --model openai/whisper-tiny --output_dir "$MODELS/tiny" \
+python -m pip install "transformers[torch]>=4.45,<5"
+ct2-transformers-converter --model openai/whisper-tiny --revision 169d4a4341b33bc18d8881c4b69c2e104e1cc0af --output_dir "$MODELS/tiny" \
   --quantization float16 --copy_files tokenizer.json preprocessor_config.json
 ```
 
@@ -76,20 +78,27 @@ curl -fsSL https://raw.githubusercontent.com/SYSTRAN/faster-whisper/9fa78645d791
 echo "63a4b1e4c1dc655ac70961ffbf518acd249df237e5a0152faae9a4a836949715  $JFK" | sha256sum -c -
 ```
 
+On main, the [fixture tool](testing.md) can also fetch and verify JFK. Use these commands in place of the curl and checksum commands above.
+
+```bash
+python scripts/build/fetch_assets.py --group jfk
+export JFK="$PWD/faster-whisper/tests/data/jfk.flac"
+```
+
 ## 3. Transcribe
 
 Return to the accelerator environment and set the same model and audio paths. Use any English audio file for normal transcription. The functional suites use the pinned JFK recording.
 
 ```bash
 export MODELS="$HOME/models"
-export JFK="$HOME/audio/jfk.flac"
+export JFK="${JFK:-$HOME/audio/jfk.flac}"
 export MODEL="$MODELS/tiny"
 export AUDIO="$JFK"
 python scripts/transcribe.py --model "$MODEL" --audio "$AUDIO" --device "$DEVICE" \
   --compute-type float16 --language en --with-timestamps
 ```
 
-Each line contains a segment start, end and text. Pass `--text-only` for joined text. The [Python example](../README.md#python-api) exposes the individual segments. For PPU or MUSA use `--flash-attention` with the matching runtime. MLU and Ascend select the fused implementation with [environment variables](flash-attention.md). Hygon CT2 4.8.3 does not support FlashAttention.
+Each line contains a segment start, end and text. Pass `--text-only` for joined text. The [Python example](../README_EN.md#python-api) exposes the individual segments. For PPU or MUSA use `--flash-attention` with the matching runtime. MLU and Ascend select the fused implementation with [environment variables](flash-attention.md). Hygon CT2 4.8.3 does not support FlashAttention.
 
 ## 4. Verify the installation
 
@@ -115,6 +124,8 @@ python scripts/run_platform_tests.py --platform "$PLATFORM" --suite integration 
 ```
 
 The JSON report records `status`, `suite`, `environment` and one row per model in `models`. A successful run returns zero. The tiny row checks the reference transcript. Each model must produce at least one segment, nonempty text, a valid time range and the requested precision on the selected device. Use a fresh output path per run.
+
+[Fixtures, report format and sanitized example](testing.md)
 
 ## 5. Developer tests
 

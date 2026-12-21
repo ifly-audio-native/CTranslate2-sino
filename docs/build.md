@@ -7,6 +7,8 @@ For NVIDIA A800 follow the [CUDA source build](guide.md#nvidia-a800). Hygon supp
 
 See the [FlashAttention guide](flash-attention.md) for compile-time options, runtime switches and operator verification.
 
+For an offline build from a read-only source mount, start with the [dependency image workflow](../docker/README.md#3-镜像内编译--build-from-source).
+
 ## 1. Prerequisites
 
 - Linux; x86_64 for PPU, MUSA, MLU and DCU, aarch64 for NPU.
@@ -21,7 +23,7 @@ See the [FlashAttention guide](flash-attention.md) for compile-time options, run
 
 ## 2. Get the source
 
-Use the release checkout or clone the public tag after release. Restore the seven recorded submodules before configuring CMake.
+From an existing checkout, restore the seven recorded submodules before configuring CMake. For a new checkout of the [released version](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0), run `git clone --branch v1.0.0 --recurse-submodules https://github.com/ifly-audio-native/CTranslate2-sino.git` and `cd CTranslate2-sino`. The additional fixture and report tools in the [testing guide](testing.md) are available on main.
 
 ```bash
 git submodule update --init --recursive
@@ -280,4 +282,4 @@ This independent build runs python3 and setuptools in faster-whisper. Supply the
 
 ### Validate
 
-Install the pair in a clean target environment, check the imported file locations, and run the encoder and speech examples in [installation](installation.md). Assert that libctranslate2.so.4 resolves inside the package, the selected accelerator is used and the transcript matches a known reference. For C++ tests restore the upstream test fixtures listed in scripts/build/assets.json and enable BUILD_TESTS. Build the ctranslate2_test target and run ctest --test-dir build-test --output-on-failure --no-tests=error with the actual build directory. Verify the input hashes before running the [benchmark](benchmark.md).
+Install the pair in a clean target environment, check the imported file locations, and run the encoder and speech examples in [installation](installation.md). Assert that libctranslate2.so.4 resolves inside the package, the selected accelerator is used and the transcript matches a known reference. For C++ tests [restore the upstream fixtures](testing.md) listed in scripts/build/assets.json and enable BUILD_TESTS. Build the ctranslate2_test target and run ctest --test-dir build-test --output-on-failure --no-tests=error with the actual build directory. Verify the input hashes before running the [benchmark](benchmark.md).

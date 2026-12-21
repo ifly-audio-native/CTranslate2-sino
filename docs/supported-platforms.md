@@ -16,6 +16,8 @@ NVIDIA A800 uses Linux x86_64, CPython 3.10.12, driver 580.65.06, CUDA 13.0 and 
 
 ## Runtime dependencies
 
+See [dependency images](../docker/README.md) for local tags, SDK sources and single-device access.
+
 - **PPU** — CUDA-compatible runtime 12.6.37, cuBLAS 12.6.0.22, cuDNN 8.9.5, MKL ILP64, Intel OpenMP.
 - **MUSA** — muBLAS 1.10.6, OpenBLAS 0.3.20 pthread, GNU OpenMP, MATE 0.2.8.post2, TVM-FFI 0.1.11.post1+musa.1.
 - **MLU** — CNDRV 3.5.3, CNNL Extra 2.3.1, OpenBLAS 0.3.20 OpenMP, GNU OpenMP, static oneDNN 3.1.1.

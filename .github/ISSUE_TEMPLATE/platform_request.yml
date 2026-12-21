@@ -23,7 +23,7 @@ body:
     id: access
     attributes:
       label: Test access
-      description: Can you provide a machine, container image, or CI runner for validation?
+      description: Describe available hardware or CI capacity. Do not include login details, private addresses or access links.
     validations:
       required: true
 

@@ -1,41 +1,40 @@
-# ctranslate2-sino
+# CTranslate2-sino
 
-[简体中文](README_zh.md) · [User guide](docs/guide.md) · [Installation](docs/installation.md) · [Build](docs/build.md) · [FlashAttention](docs/flash-attention.md)
+[English](README_EN.md) · [下载 v1.0.0](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0) · [选包与安装](docs/installation.md) · [准备模型与音频](docs/guide_zh.md#2-准备模型与音频) · [精度与复现](docs/benchmark.md) · [FlashAttention](docs/flash-attention.md)
 
-Run Whisper transcription on six accelerator platforms using one Python API. This repository integrates [CTranslate2 4.9.3](https://github.com/OpenNMT/CTranslate2) with [faster-whisper 1.2.1](https://github.com/SYSTRAN/faster-whisper). Version 1.0.0 provides one shared frontend wheel and five backend wheels. NVIDIA A800 uses a CUDA source build. Hygon BW1000 uses the vendor's CT2 4.8.3 backend.
+使用同一个 Python 接口在六种加速卡上运行 Whisper 语音转写。仓库包含 [CTranslate2 4.9.3](https://github.com/OpenNMT/CTranslate2) 推理引擎和 [faster-whisper 1.2.1](https://github.com/SYSTRAN/faster-whisper) 前端。海光使用厂商提供的 CT2 4.8.3 后端。
 
-## Porting and validation team
+**首次使用时，先在下表找到设备。** 五个国产平台从 [Release](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0) 下载一个后端 wheel、共享前端 wheel 和 `SHA256SUMS`。海光还需保留配套的 `LICENSE-NOTICE.md`。NVIDIA A800 按[源码构建步骤](docs/guide_zh.md#nvidia-a800)安装。
 
-The iFLYTEK Audio Project Team (科大讯飞音频项目组) maintains the platform integrations and validates them on hardware. SYSTRAN, OpenNMT, Moore Threads and their respective contributors retain their copyright. See [upstream projects and licenses](#upstream-projects-and-licenses).
+## 支持平台
 
-## Compatibility changes
+`--platform` 用于选择测试环境，`device` 是传给 Python 和转写命令的设备名。多种后端使用 `cuda`，安装时按平台选择 wheel。每个环境只安装一个后端。
 
-- Applications keep the `ctranslate2` and `faster_whisper` imports, the CT2 model format and a common `WhisperModel` interface.
-- T-Head uses a CUDA-compatible runtime. Moore Threads uses muBLAS and MATE. Cambricon uses CNNL and tiled FP16 Dense operations. Ascend uses AscendCL and ACLNN. Hygon provides its HIP backend.
-- The shared frontend keeps the end-of-text token available during automatic suppression and provides audio decoding, transcription and segment timestamps.
-
-## Supported platforms
-
-Use `--platform` to select a test environment and `device` for the Python API and CLI. Several backends expose `cuda`. Choose the wheel by platform and install only one backend per environment.
-
-| Platform and device | --platform | device | CT2 version and distribution | Attention |
+| 平台与设备 | --platform | device | CT2 版本与安装方式 | 注意力实现 |
 |---|---|---|---|---|
-| T-Head ZW810E | `ppu` | `cuda` | 4.9.3+ppu.1.0.0 (wheel) | FA2 |
-| MTT S5000 | `musa` | `cuda` | 4.9.3+musa.1.0.0 (wheel) | MATE |
-| Cambricon MLU590-M9 | `mlu` | `mlu` | 4.9.3+mlu.1.0.0 (wheel) | CNNL |
-| Ascend 910B3 | `npu` | `ascend` | 4.9.3+ascend.1.0.0 (wheel) | CANN |
-| Hygon BW1000 | `dcu` | `cuda` | 4.8.3+hygon.1.0.0 (wheel) | Standard attention, no FA |
-| NVIDIA A800 | `nvidia` | `cuda` | 4.9.3 (source build) | FA2 |
+| 平头哥 ZW810E | `ppu` | `cuda` | 4.9.3+ppu.1.0.0 (wheel) | FA2 |
+| 摩尔线程 S5000 | `musa` | `cuda` | 4.9.3+musa.1.0.0 (wheel) | MATE |
+| 寒武纪 MLU590-M9 | `mlu` | `mlu` | 4.9.3+mlu.1.0.0 (wheel) | CNNL |
+| 昇腾 910B3 | `npu` | `ascend` | 4.9.3+ascend.1.0.0 (wheel) | CANN |
+| 海光 BW1000 | `dcu` | `cuda` | 4.8.3+hygon.1.0.0 (wheel) | 标准注意力，不支持 FA |
+| NVIDIA A800 | `nvidia` | `cuda` | 4.9.3 (源码构建) | FA2 |
 
-See the [wheel filenames](docs/installation.md) and the [NVIDIA source build](docs/guide.md#nvidia-a800). The Hygon vendor backend does not support FlashAttention. Set `CT2_CUDA_ALLOW_FP16=1` for FP16 on DCU.
+五个后端的完整文件名见[安装表](docs/installation.md)。NVIDIA 使用[源码构建步骤](docs/guide_zh.md#nvidia-a800)。海光使用的厂商版本不支持 FlashAttention，设置 `CT2_CUDA_ALLOW_FP16=1` 启用 FP16。
 
-### Cambricon MLU590
+### 寒武纪 MLU590
 
-Use `device="mlu"` and `compute_type="float16"` on MLU590-M9. For CNNL fused attention, keep `flash_attention=False` in Python and set the [backend flags](docs/flash-attention.md) before starting the process. Ascend also selects fused attention through its backend.
+在 MLU590-M9 上使用 `device="mlu"` 和 `compute_type="float16"`。启用 CNNL 融合注意力时，前端保持 `flash_attention=False`，在进程启动前设置[后端环境变量](docs/flash-attention.md)。昇腾同样通过后端开关选择融合路径。
 
-## Installation
+## 安装
 
-Prepare the Linux driver and SDK for your accelerator. This example installs the PPU pair from the repository root. Place both wheels and `SHA256SUMS` in `$HOME/ct2-wheels` and expose one accelerator. For another backend, adjust the filename, `PLATFORM` and `DEVICE` together.
+仅通过 wheel 使用 Python API 时无需编译子模块。以下示例还会运行仓库内的测试脚本，因此先克隆当前主分支。需要与首次发行完全相同的源码时，另行检出 `v1.0.0`。
+
+```bash
+git clone https://github.com/ifly-audio-native/CTranslate2-sino.git
+cd CTranslate2-sino
+```
+
+在 Linux 上准备对应驱动和 SDK。以下示例从源码根目录执行，演示如何安装平头哥后端。先将两个 wheel 和 `SHA256SUMS` 放入 `$HOME/ct2-wheels`，并只暴露一张设备卡。其他平台按安装表准备文件，并修改 `PLATFORM` 和 `DEVICE`。以下命令使用 Bash。
 
 ```bash
 set -e
@@ -43,32 +42,22 @@ export PLATFORM=ppu
 export DEVICE=cuda
 export WHEELS="$HOME/ct2-wheels"
 export MODEL="$HOME/models/tiny"
-export AUDIO="$HOME/audio/example.wav"
+export AUDIO="$HOME/audio/jfk.flac"
 python3.10 -m venv .venv
 . .venv/bin/activate
-BACKEND=ctranslate2-4.9.3+ppu.1.0.0-cp310-cp310-linux_x86_64.whl
-FRONTEND=faster_whisper-1.2.1+sino.1.0.0-py3-none-any.whl
-(
-  cd "$WHEELS" || exit 1
-  set -- "$BACKEND" "$FRONTEND"
-  case "$BACKEND" in
-    *+hygon.*) set -- "$@" "ctranslate2-4.8.3+hygon.1.0.0-LICENSE-NOTICE.md" ;;
-  esac
-  for f in "$@"; do
-    awk -v f="$f" '$2==f {print}' SHA256SUMS | sha256sum -c - || exit 1
-  done
-)
-python -m pip install "$WHEELS/$BACKEND" "$WHEELS/$FRONTEND"
+verified=$(python scripts/release/verify_pair.py "$PLATFORM" "$WHEELS" --names)
+mapfile -t pair <<< "$verified"
+python -m pip install "$WHEELS/${pair[0]}" "$WHEELS/${pair[1]}"
 python -m pip check
 if [ "$PLATFORM" = dcu ]; then export CT2_CUDA_ALLOW_FP16=1; fi
 python scripts/run_platform_tests.py --platform "$PLATFORM" --suite env
 ```
 
-To build from source, run `git submodule update --init --recursive` and follow the [backend guide](docs/build.md). Run `bash scripts/build/frontend.sh` for the shared frontend. The [user guide](docs/guide.md) covers optional test dependencies and model conversion.
+如需从源码构建，先运行 `git submodule update --init --recursive`，再按[编译指南](docs/build.md)选择后端。`bash scripts/build/frontend.sh` 构建通用前端。开发测试依赖和模型转换步骤见[用户指南](docs/guide_zh.md)。
 
-## Usage
+## 使用
 
-Set `MODEL` to a local CT2 model directory containing `model.bin` and `tokenizer.json`. Set `AUDIO` to an English recording. The examples use logical device 0.
+先按[中文用户指南](docs/guide_zh.md#2-准备模型与音频)准备 tiny 和 JFK 示例音频。将 `MODEL` 指向含 `model.bin` 和 `tokenizer.json` 的本地 CT2 模型目录，`AUDIO` 指向英语音频。示例使用逻辑设备 0。
 
 ### Python API
 
@@ -89,70 +78,72 @@ for segment in segments:
     print(f"[{segment.start:.2f} – {segment.end:.2f}] {segment.text.strip()}")
 ```
 
-### Command line
+### 命令行
 
 ```bash
 python scripts/transcribe.py --model "$MODEL" --audio "$AUDIO" \
   --device "$DEVICE" --language en --with-timestamps
 ```
 
-The CLI writes the transcript to standard output. Use `--text-only` for the combined text.
+命令默认将转写内容写到标准输出。使用 `--text-only` 仅输出合并后的正文。
 
-## Test images and environments
+## 测试镜像与运行环境
 
-The table records the combinations used on hardware. Use the matching vendor SDK image or an equivalent environment. See the [container guide](docker/README.md) for dependencies, device access and offline builds.
+以下是实机验证的环境组合。使用对应厂商的 SDK 基础镜像或同版本环境。镜像中的 Python 依赖、设备映射和离线构建步骤见[容器指南](docker/README.md)。
 
-| Platform and device | Architecture | Python | Driver | SDK or operator library |
+| 平台与设备 | 架构 | Python | 驱动 | SDK 或算子库 |
 |---|---|---|---|---|
-| T-Head ZW810E | amd64 | 3.10.13 | 1.4.1-816bc0 | PPU SDK 1.5.0-c4d23a |
-| MTT S5000 | amd64 | 3.10.12 | 3.3.6-server | MUSA 4.3.6 |
-| Cambricon MLU590-M9 | amd64 | 3.10.12 | 6.2.11 | CNRT 7.5.0 / CNNL 2.2.1 |
-| Ascend 910B3 | arm64 | 3.10.12 | 26.0.rc1 | CANN 8.5.0 |
-| Hygon BW1000 | amd64 | 3.10.16 | 6.3.16-V1.1.0a | DTK 26.04.rc4 |
+| 平头哥 ZW810E | amd64 | 3.10.13 | 1.4.1-816bc0 | PPU SDK 1.5.0-c4d23a |
+| 摩尔线程 S5000 | amd64 | 3.10.12 | 3.3.6-server | MUSA 4.3.6 |
+| 寒武纪 MLU590-M9 | amd64 | 3.10.12 | 6.2.11 | CNRT 7.5.0 / CNNL 2.2.1 |
+| 昇腾 910B3 | arm64 | 3.10.12 | 26.0.rc1 | CANN 8.5.0 |
+| 海光 BW1000 | amd64 | 3.10.16 | 6.3.16-V1.1.0a | DTK 26.04.rc4 |
 | NVIDIA A800 | amd64 | 3.10.12 | 580.65.06 | CUDA 13.0 · SM80 |
 
-## Testing
+## 测试
 
-### Validation strategy
+### 移植验证策略
 
-Each platform uses the same English JFK recording. A functional pass requires matching packages, one visible device and FP16 execution on that device. All seven models must return nonempty text and valid segment times. The tiny transcript must also match the reference word for word. Decoding uses `temperature=0` and `beam_size=1` with VAD and FA disabled.
+各平台共用同一条英语 JFK 音频。功能通过要求安装版本匹配、只识别到一张目标卡、在指定设备执行 FP16 推理，且七个模型均返回非空文本和有效时间戳。额外对 tiny 的转写逐词核对。测试使用 `temperature=0`、`beam_size=1`，关闭 VAD 与 FA。
 
-### Native test framework
+### 原生测试框架
 
-The engine uses GoogleTest and CTest. Python bindings and the frontend use pytest. Device checks run through [scripts/run_platform_tests.py](scripts/run_platform_tests.py). After restoring fixtures and configuring `build-test` with `BUILD_TESTS=ON`, run the native tests.
+C++ 引擎使用 GoogleTest 和 CTest，Python 绑定及前端使用 pytest。设备测试入口为 [scripts/run_platform_tests.py](scripts/run_platform_tests.py)。按[测试说明](docs/testing.md)准备好测试数据并以 `BUILD_TESTS=ON` 配置 `build-test` 后执行原生测试。
 
 ```bash
 cmake --build build-test --target ctranslate2_test
 ctest --test-dir build-test --output-on-failure --no-tests=error
 ```
 
-| Suite | Coverage | Local models required |
+| 测试层级 | 检查内容 | 需要本地模型 |
 |---|---|---|
-| `env` | Package versions, device discovery and runtime loading | No |
-| `smoke` | Tiny transcription and JFK reference check | Yes |
-| `integration` | Device, precision, transcript and timestamps for each of seven models, including the tiny check | Yes |
+| `env` | 包版本、设备枚举及运行库 | 否 |
+| `smoke` | tiny 转写及 JFK 参考文本比对 | 是 |
+| `integration` | 七个模型逐一转写并检查设备、精度和时间戳，包含 tiny 检查 | 是 |
 
-### Run in a container
+### 使用镜像执行测试
 
-Follow the [container guide](docker/README.md) to prepare an image with both wheels installed. Set `CT2_IMAGE` to its tag. This example uses the Moore Threads runtime. Set `MODELS` and `JFK` to absolute host paths and use the device mapping for your platform.
+已有本地依赖镜像时，直接挂载已发布的 wheel 跑 tiny。下例使用摩尔线程的本地镜像，其他平台的标签、离线导入、拉取、设备映射和源码编译见[容器指南](docker/README.md)。镜像仓库地址将在上传后补充。模型先按[模型准备表](docs/models.md)放入 `$HOME/models/tiny`。
 
 ```bash
-export MODELS="$HOME/models"
-export JFK="$HOME/audio/jfk.flac"
-docker run --rm --runtime=mthreads -e MTHREADS_VISIBLE_DEVICES=0 \
-  -e MUSA_VISIBLE_DEVICES=0 -v "$PWD:/src:ro" -v "$MODELS:/models:ro" \
-  -v "$JFK:/input/jfk.flac:ro" -w /src --entrypoint python3.10 "$CT2_IMAGE" \
-  scripts/run_platform_tests.py --platform musa --suite integration \
-  --models /models --audio /input/jfk.flac
+set -e
+(
+export PLATFORM=musa CARD=0
+export CT2_IMAGE=ct2-mtt-s5000-py310:v1.0.0-rc.3-mate-amd64
+export WHEELS="$HOME/ct2-wheels" MODELS="$HOME/models"
+python3 scripts/build/fetch_assets.py --group jfk
+export JFK="$PWD/faster-whisper/tests/data/jfk.flac"
+bash docker/run.sh "$PLATFORM" smoke
+)
 ```
 
-### Run individual suites
+### 分层执行
 
-Prepare the recording and model directories as described in the [user guide](docs/guide.md). The runner reads local files and writes JSON to a fresh output directory. After `env`, choose either scope.
+在已安装 wheel 的虚拟环境内运行。按[用户指南](docs/guide_zh.md)准备 JFK 文件和七个模型目录。测试按本地文件运行，结果写入新建目录中的 JSON。环境检查通过后，可选择单模型或全模型测试。
 
 ```bash
 export MODELS="$HOME/models"
-export JFK="$HOME/audio/jfk.flac"
+export JFK="${JFK:-$HOME/audio/jfk.flac}"
 export OUT="$(mktemp -d)"
 python scripts/run_platform_tests.py --platform "$PLATFORM" --suite smoke \
   --models "$MODELS" --audio "$JFK" --output "$OUT/smoke.json"
@@ -160,24 +151,42 @@ python scripts/run_platform_tests.py --platform "$PLATFORM" --suite integration 
   --models "$MODELS" --audio "$JFK" --output "$OUT/integration.json"
 ```
 
-### Platform functional results
+### 平台功能测试结果
 
-Hardware runs on 2026-12-21 used one accelerator and FP16 Whisper. The seven integration cases include the tiny reference check. Each case corresponds to one model.
+2026-12-21 实机验证。每个平台执行一轮七模型集成测试，tiny 比对计入七个用例。分母 7 表示七个模型。这里只报告单卡 Whisper FP16 功能。
 
-| Device | Environment | Tiny transcript | Seven-model integration | Segment timestamps |
+| 设备 | 环境检查 | tiny 转写 | 七模型集成 | 分段时间戳 |
 |---|---|---|---|---|
-| T-Head ZW810E | Pass | Pass | 7/7 | Pass |
-| MTT S5000 | Pass | Pass | 7/7 | Pass |
-| Cambricon MLU590-M9 | Pass | Pass | 7/7 | Pass |
-| Ascend 910B3 | Pass | Pass | 7/7 | Pass |
-| Hygon BW1000 | Pass | Pass | 7/7 | Pass |
-| NVIDIA A800 | Pass | Pass | 7/7 | Pass |
+| 平头哥 ZW810E | 通过 | 通过 | 7/7 | 通过 |
+| 摩尔线程 S5000 | 通过 | 通过 | 7/7 | 通过 |
+| 寒武纪 MLU590-M9 | 通过 | 通过 | 7/7 | 通过 |
+| 昇腾 910B3 | 通过 | 通过 | 7/7 | 通过 |
+| 海光 BW1000 | 通过 | 通过 | 7/7 | 通过 |
+| NVIDIA A800 | 通过 | 通过 | 7/7 | 通过 |
 
-The seven models are `tiny`, `tiny.en`, `base.en`, `small`, `small.en`, `distil-large-v3.5-ct2`, `large-v3`. See the [user guide](docs/guide.md) for commands and output fields and the [documentation index](docs/README.md) for additional guides.
+覆盖模型为 `tiny`、`tiny.en`、`base.en`、`small`、`small.en`、`distil-large-v3.5-ct2`、`large-v3`。详细验证命令和结果字段见[用户指南](docs/guide_zh.md)。更多资料见[文档目录](docs/README.md)。
 
-## Upstream projects and licenses
+## 已知限制与测试范围
 
-- CTranslate2 4.9.3 · [Upstream README](README_UPSTREAM.md) · [License](LICENSE)
-- faster-whisper 1.2.1 · [Upstream README](faster-whisper/README_UPSTREAM.md) · [License](faster-whisper/LICENSE)
-- [Attribution](NOTICE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
-- Porting and validation by the iFLYTEK Audio Project Team (科大讯飞音频项目组). Use model weights and tokenizers under their respective licenses. The Hygon wheel has a separate license notice.
+- 表中的 7/7 指七个模型各转写一份固定录音。只有 tiny 逐词对照参考文本。原生单元测试和[语料精度评测](docs/benchmark.md)有各自的输入和判定方法。
+- 海光 BW1000 使用厂商 4.8.3 后端，不支持 FA。large-v3 建议先用已验证的 B1 或 B32。更大的批次可能出现显存不足或空文本。批量集成时请逐条检查输出。
+- 摩尔线程 MATE 只覆盖编码器自注意力。当前验证范围为单卡 FP16、温度 0 的语音转写，未覆盖全部量化和随机采样路径。
+- 对长录音按 30 秒分窗时，tiny 在极短的末尾窗口可能达到生成长度上限。请检查最后一段的文本和时间戳。
+- 问题反馈请附[脱敏测试摘要](docs/testing.md)和构建信息。潜在安全问题请走[私密反馈流程](SECURITY.md)。
+
+## 移植验证团队
+
+科大讯飞音频项目组（iFLYTEK Audio Project Team）负责平台适配、集成与实机验证。上游代码的版权归 SYSTRAN、OpenNMT、摩尔线程及各自贡献者所有。上游 README 和许可证见[文末](#上游与许可证)。
+
+## 主要兼容改动
+
+- 保留 `ctranslate2`、`faster_whisper` 导入名和 CT2 模型格式。上层通过同一个 `WhisperModel` 接口选择设备。
+- 平头哥使用 CUDA 兼容运行时。摩尔线程通过 muBLAS 和 MATE 执行计算。寒武纪接入 CNNL 并支持 FP16 Dense 分块。昇腾使用 AscendCL 和 ACLNN。海光集成厂商 HIP 后端。
+- 前端为自动 token 抑制保留结束标记，提供统一的音频解码、分段时间戳和转写接口。
+
+## 上游与许可证
+
+- CTranslate2 4.9.3 · [上游说明](README_UPSTREAM.md) · [许可证](LICENSE)
+- faster-whisper 1.2.1 · [上游说明](faster-whisper/README_UPSTREAM.md) · [许可证](faster-whisper/LICENSE)
+- [项目署名](NOTICE) · [第三方声明](THIRD_PARTY_NOTICES.md) · [变更记录](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md)
+- 移植与验证由科大讯飞音频项目组（iFLYTEK Audio Project Team）完成。模型权重和 tokenizer 的使用遵循各自模型卡和许可。海光 wheel 随附独立许可说明。

@@ -7,7 +7,8 @@ body:
     attributes:
       value: |
         Before filing, check the release notes for your platform.
-        Issues without the exact wheel filename and SHA256 cannot be reproduced and will be closed.
+        For a source build, give the revision and build flags. For a release install, give wheel names and SHA256 values.
+        For security reports, follow [SECURITY.md](https://github.com/ifly-audio-native/CTranslate2-sino/blob/main/SECURITY.md) and keep sensitive details out of this form.
 
   - type: dropdown
     id: platform
@@ -19,7 +20,9 @@ body:
         - MLU (Cambricon)
         - NPU (Ascend)
         - DCU (Hygon)
+        - NVIDIA (CUDA source build)
         - CPU only
+        - Other / platform independent
     validations:
       required: true
 
@@ -39,19 +42,28 @@ body:
     validations:
       required: true
 
-  - type: input
-    id: wheel
+  - type: dropdown
+    id: installation
     attributes:
-      label: CTranslate2 wheel filename and SHA256
-      placeholder: ctranslate2-4.9.3+mlu.1.0.0-cp310-cp310-linux_x86_64.whl / 5511bec3...
+      label: Installation method
+      options:
+        - Release wheels
+        - Source build
+        - Mixed or other
     validations:
       required: true
 
-  - type: input
-    id: frontend
+  - type: textarea
+    id: packages
     attributes:
-      label: faster-whisper wheel filename and SHA256
-      placeholder: faster_whisper-1.2.1+sino.1.0.0-py3-none-any.whl / 643803b6...
+      label: Backend and frontend provenance
+      description: |
+        For each wheel, include the exact filename and SHA256.
+        For each source build, include the Git commit, compiler, CMake options and CUDA or vendor SDK.
+        If the frontend is not involved, say so.
+      placeholder: |
+        Backend source commit, compiler and build flags
+        Frontend wheel filename and SHA256, or source revision
     validations:
       required: true
 
@@ -84,7 +96,7 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: Remove credentials, private registry names and local paths.
+      description: Remove credentials, private registry names, user paths and transcript text. A sanitized summary is sufficient.
       render: text
     validations:
       required: false
