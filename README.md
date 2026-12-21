@@ -4,9 +4,19 @@
 
 使用同一个 Python 接口在六种加速卡上运行 Whisper 语音转写。仓库包含 [CTranslate2 4.9.3](https://github.com/OpenNMT/CTranslate2) 推理引擎和 [faster-whisper 1.2.1](https://github.com/SYSTRAN/faster-whisper) 前端。海光使用厂商提供的 CT2 4.8.3 后端。
 
-**首次使用时，先在下表找到设备。** 五个国产平台从 [Release](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0) 下载一个后端 wheel、共享前端 wheel 和 `SHA256SUMS`。海光还需保留配套的 `LICENSE-NOTICE.md`。NVIDIA A800 按[源码构建步骤](docs/guide_zh.md#nvidia-a800)安装。
+## 移植验证团队
+
+本仓库的多平台移植与验证由**科大讯飞音频国产化项目组**（iFLYTEK Audio Project Team）负责。
+
+- 适配 CTranslate2 在平头哥、摩尔线程、寒武纪和昇腾平台上的计算后端，集成海光厂商提供的 HIP 后端。
+- 集成 faster-whisper 前端，统一设备选择、转写和分段时间戳接口，维护各平台的编译脚本、wheel 和使用文档。
+- 在五个国产平台及 NVIDIA A800 上验证七个 Whisper 模型的单卡 FP16 转写，核对文本与时间戳，并在支持的平台上验证 FlashAttention 执行路径。
+
+上游代码的版权归 SYSTRAN、OpenNMT、摩尔线程及各自贡献者所有，详见[上游与许可证](#上游与许可证)。
 
 ## 支持平台
+
+**首次使用时，先在下表找到设备。** 五个国产平台从 [Release](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0) 下载一个后端 wheel、共享前端 wheel 和 `SHA256SUMS`。海光还需保留配套的 `LICENSE-NOTICE.md`。NVIDIA A800 按[源码构建步骤](docs/guide_zh.md#nvidia-a800)安装。
 
 `--platform` 用于选择测试环境，`device` 是传给 Python 和转写命令的设备名。多种后端使用 `cuda`，安装时按平台选择 wheel。每个环境只安装一个后端。
 
@@ -184,10 +194,6 @@ python scripts/run_platform_tests.py --platform "$PLATFORM" --suite integration 
 - 对长录音按 30 秒分窗时，tiny 在极短的末尾窗口可能达到生成长度上限。请检查最后一段的文本和时间戳。
 - 问题反馈请附[脱敏测试摘要](docs/testing.md)和构建信息。潜在安全问题请走[私密反馈流程](SECURITY.md)。
 
-## 移植验证团队
-
-科大讯飞音频项目组（iFLYTEK Audio Project Team）负责平台适配、集成与实机验证。上游代码的版权归 SYSTRAN、OpenNMT、摩尔线程及各自贡献者所有。上游 README 和许可证见[文末](#上游与许可证)。
-
 ## 主要兼容改动
 
 - 保留 `ctranslate2`、`faster_whisper` 导入名和 CT2 模型格式。上层通过同一个 `WhisperModel` 接口选择设备。
@@ -199,4 +205,4 @@ python scripts/run_platform_tests.py --platform "$PLATFORM" --suite integration 
 - CTranslate2 4.9.3 · [上游说明](README_UPSTREAM.md) · [许可证](LICENSE)
 - faster-whisper 1.2.1 · [上游说明](faster-whisper/README_UPSTREAM.md) · [许可证](faster-whisper/LICENSE)
 - [项目署名](NOTICE) · [第三方声明](THIRD_PARTY_NOTICES.md) · [变更记录](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md)
-- 移植与验证由科大讯飞音频项目组（iFLYTEK Audio Project Team）完成。模型权重和 tokenizer 的使用遵循各自模型卡和许可。海光 wheel 随附独立许可说明。
+- 模型权重和 tokenizer 的使用遵循各自模型卡和许可。海光 wheel 随附独立许可说明。

@@ -4,9 +4,19 @@
 
 Run Whisper transcription on six accelerator platforms with one Python API. This repository integrates [CTranslate2 4.9.3](https://github.com/OpenNMT/CTranslate2) and [faster-whisper 1.2.1](https://github.com/SYSTRAN/faster-whisper). Hygon uses its vendor's CT2 4.8.3 backend.
 
-**Start by finding your device below.** For PPU, MUSA, MLU, Ascend or Hygon, download one backend wheel, the shared frontend wheel and `SHA256SUMS` from [Releases](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0). Keep the separate `LICENSE-NOTICE.md` with Hygon's wheel. For NVIDIA A800, follow the [CUDA source build](docs/guide.md#nvidia-a800).
+## Porting and validation team
+
+The **iFLYTEK Audio Project Team** (科大讯飞音频国产化项目组) maintains and validates this multi-platform integration.
+
+- The team adapts the CTranslate2 backends for T-Head, Moore Threads, Cambricon and Ascend, and integrates Hygon’s vendor-supplied HIP backend.
+- It integrates faster-whisper with a common interface for device selection, transcription and segment timestamps. The team maintains the build scripts, wheels and platform guides.
+- It verifies single-device FP16 transcription, text and segment timestamps for seven Whisper models on the five platforms and NVIDIA A800. It checks FlashAttention kernel execution on supported devices.
+
+SYSTRAN, OpenNMT, Moore Threads and their respective contributors retain copyright in the upstream code. See [upstream projects and licenses](#upstream-projects-and-licenses).
 
 ## Supported platforms
+
+**Start by finding your device below.** For PPU, MUSA, MLU, Ascend or Hygon, download one backend wheel, the shared frontend wheel and `SHA256SUMS` from [Releases](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0). Keep the separate `LICENSE-NOTICE.md` with Hygon's wheel. For NVIDIA A800, follow the [CUDA source build](docs/guide.md#nvidia-a800).
 
 Use `--platform` to select a test environment and `device` for the Python API and CLI. Several backends expose `cuda`. Choose the wheel by platform and install only one backend per environment.
 
@@ -184,10 +194,6 @@ The seven models are `tiny`, `tiny.en`, `base.en`, `small`, `small.en`, `distil-
 - When splitting long recordings into 30-second windows, tiny can reach the generation limit on very short final windows. Inspect the final text and timestamps.
 - Include a [sanitized test summary](docs/testing.md) and build details in bug reports. For potential security issues follow the [private reporting instructions](SECURITY.md).
 
-## Porting and validation team
-
-The iFLYTEK Audio Project Team (科大讯飞音频项目组) maintains the platform integrations and validates them on hardware. SYSTRAN, OpenNMT, Moore Threads and their respective contributors retain their copyright. See [upstream projects and licenses](#upstream-projects-and-licenses).
-
 ## Compatibility changes
 
 - Applications keep the `ctranslate2` and `faster_whisper` imports, the CT2 model format and a common `WhisperModel` interface.
@@ -199,4 +205,4 @@ The iFLYTEK Audio Project Team (科大讯飞音频项目组) maintains the platf
 - CTranslate2 4.9.3 · [Upstream README](README_UPSTREAM.md) · [License](LICENSE)
 - faster-whisper 1.2.1 · [Upstream README](faster-whisper/README_UPSTREAM.md) · [License](faster-whisper/LICENSE)
 - [Attribution](NOTICE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
-- Porting and validation by the iFLYTEK Audio Project Team (科大讯飞音频项目组). Use model weights and tokenizers under their respective licenses. The Hygon wheel has a separate license notice.
+- Use model weights and tokenizers under their respective licenses. The Hygon wheel has a separate license notice.
