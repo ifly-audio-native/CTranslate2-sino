@@ -99,17 +99,15 @@ python scripts/transcribe.py --model "$MODEL" --audio "$AUDIO" \
 
 ## 测试镜像与运行环境
 
-**计划使用的依赖镜像归档名**（文件待上传）
-
-| 平台 | 镜像归档名 |
+| 平台 | 公开镜像地址 |
 |---|---|
-| 昇腾 910B3 | `ct2-ascend-910b-py310_v1.0.0-arm64.tar` |
-| 海光 BW1000 | `ct2-hygon-bw1000-py310_v1.0.0-amd64.tar` |
-| 寒武纪 MLU590-M9 | `ct2-mlu-mlu590-py310_v1.0.0-amd64.tar` |
-| 摩尔线程 S5000 | `ct2-mtt-s5000-py310_v1.0.0-amd64.tar` |
-| 平头哥 ZW810E | `ct2-t-head-zw810e-py310_v1.0.0-amd64.tar` |
+| 昇腾 910B3 | `open-audio-native-registry.cn-beijing.cr.aliyuncs.com/hy_cnport/ct2-ascend-910b-py310:v1.0.0-arm64` |
+| 海光 BW1000 | `open-audio-native-registry.cn-beijing.cr.aliyuncs.com/hy_cnport/ct2-hygon-bw1000-py310:v1.0.0-amd64` |
+| 寒武纪 MLU590-M9 | `open-audio-native-registry.cn-beijing.cr.aliyuncs.com/hy_cnport/ct2-mlu-mlu590-py310:v1.0.0-amd64` |
+| 摩尔线程 S5000 | `open-audio-native-registry.cn-beijing.cr.aliyuncs.com/hy_cnport/ct2-mtt-s5000-py310:v1.0.0-amd64` |
+| 平头哥 ZW810E | `open-audio-native-registry.cn-beijing.cr.aliyuncs.com/hy_cnport/ct2-t-head-zw810e-py310:v1.0.0-amd64` |
 
-以下是实机验证的环境组合。使用对应厂商的 SDK 基础镜像或同版本环境。镜像中的 Python 依赖、设备映射和离线构建步骤见[容器指南](docker/README.md)。
+[容器测试与源码编译](docker/README.md) · [驱动与 SDK](docs/supported-platforms.md)
 
 | 平台与设备 | 架构 | Python | 驱动 | SDK 或算子库 |
 |---|---|---|---|---|
@@ -140,22 +138,6 @@ ctest --test-dir build-test --output-on-failure --no-tests=error
 | `env` | 包版本、设备枚举及运行库 | 否 |
 | `smoke` | tiny 转写及 JFK 参考文本比对 | 是 |
 | `integration` | 七个模型逐一转写并检查设备、精度和时间戳，包含 tiny 检查 | 是 |
-
-### 使用镜像执行测试
-
-已有本地依赖镜像时，直接挂载已发布的 wheel 跑 tiny。下例使用摩尔线程的本地镜像，其他平台的标签、离线导入、拉取、设备映射和源码编译见[容器指南](docker/README.md)。模型先按[模型准备表](docs/models.md)放入 `$HOME/models/tiny`。
-
-```bash
-set -e
-(
-export PLATFORM=musa CARD=0
-export CT2_IMAGE=ct2-mtt-s5000-py310:v1.0.0-rc.3-mate-amd64
-export WHEELS="$HOME/ct2-wheels" MODELS="$HOME/models"
-python3 scripts/build/fetch_assets.py --group jfk
-export JFK="$PWD/faster-whisper/tests/data/jfk.flac"
-bash docker/run.sh "$PLATFORM" smoke
-)
-```
 
 ### 分层执行
 
