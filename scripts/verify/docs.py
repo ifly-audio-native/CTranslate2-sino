@@ -10,7 +10,7 @@ from project_version import read_version
 from run_platform_tests import DEVICES, JFK_SHA256, MODELS
 
 PUBLIC = [
-    "README.md", "README_EN.md", "README_zh.md", "CHANGELOG.md",
+    "README.md", "README_EN.md", "CHANGELOG.md",
     "docs/models.md", "docs/testing.md", "docs/README.md",
     "docs/guide.md", "docs/guide_zh.md", "docs/flash-attention.md",
     "docs/installation.md", "docs/benchmark.md", "docs/build.md",
@@ -52,8 +52,16 @@ def main():
         require(f" {project}](VERSION)" in text, f"{name}: missing project version")
         require(all(f"`{key}`" in text for key in DEVICES), f"{name}: missing platform")
         require(all(f"`{model}`" in text for model in MODELS), f"{name}: missing model")
-        require(not re.search(r"\bWER\b|\bthroughput\b|吞吐量|峰值显存", text, re.I),
-                f"{name}: place benchmark metrics in the dedicated document")
+        require(not re.search(r"\bthroughput\b|吞吐量|峰值显存", text, re.I),
+                f"{name}: keep throughput and memory figures in the dedicated document")
+    for split in ("TEST_CLEAN", "TEST_OTHER"):
+        tables = []
+        for name in ("README.md", "README_EN.md"):
+            section = files[name].partition(f"**{split}**\n\n")[2]
+            rows = section.partition("\n\n")[0].splitlines()[2:]
+            require(len(rows) == len(MODELS), f"{name}: missing {split} WER rows")
+            tables.append(rows)
+        require(tables[0] == tables[1], f"{split}: inconsistent WER data across languages")
     fixtures = json.loads((ROOT / "scripts/build/assets.json").read_text(encoding="utf8"))
     jfk = next(f for f in fixtures if f["file"] == "faster-whisper/tests/data/jfk.flac")
     require(jfk["sha256"] == JFK_SHA256, "Unexpected JFK fixture")
