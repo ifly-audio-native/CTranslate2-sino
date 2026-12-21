@@ -1,4 +1,5 @@
 """Check relative links and functional test inputs without accelerator dependencies."""
+from decimal import Decimal, ROUND_HALF_UP
 import json
 from pathlib import Path
 import re
@@ -23,6 +24,40 @@ PUBLIC = [
 def require(ok, message):
     if not ok:
         raise ValueError(message)
+
+
+def check_wer(files):
+    """Compare each translated table with the full-split scores, using the displayed A800 baseline."""
+    platforms = ("NPU", "MLU", "MUSA", "PPU", "DCU")
+    report = files["docs/benchmark.md"]
+    for split in ("TEST_CLEAN", "TEST_OTHER"):
+        heading = split.replace("_", "-").capitalize()
+        section = report.partition(f"### {heading} · WER (%)\n\n")[2]
+        lines = section.partition("\n\n")[0].splitlines()
+        require(len(lines) == len(MODELS) + 2, f"Missing {split} benchmark table")
+        columns = lines[0].strip("| ").split(" | ")
+        tables = []
+        for name in ("README.md", "README_EN.md"):
+            section = files[name].partition(f"**{split}**\n\n")[2]
+            rows = section.partition("\n\n")[0].splitlines()[2:]
+            require(len(rows) == len(MODELS), f"{name}: missing {split} WER rows")
+            tables.append(rows)
+        require(tables[0] == tables[1], f"{split}: inconsistent WER data across languages")
+        for model, row, line in zip(MODELS, tables[0], lines[2:]):
+            cells = row.strip("| ").split(" | ")
+            scores = dict(zip(columns, line.strip("| ").split(" | "), strict=True))
+            label = f"{split} {model}"
+            require(len(cells) == len(platforms) + 2 and scores["Model"] == model
+                    and cells[0].strip("`") == model.removesuffix("-ct2"), f"{label}: wrong WER row")
+            require(re.fullmatch(r"\d+\.\d{3}%", cells[1]), f"{label}: invalid A800 WER")
+            baseline = Decimal(cells[1][:-1])
+            require(baseline > 0, f"{label}: expected a positive A800 WER")
+            for platform, cell in zip(platforms, cells[2:]):
+                score = Decimal(scores[platform])
+                delta = ((score - baseline) * 100 / baseline).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                change = f"{delta:+.2f}%" if delta else "0.00%"
+                expected = f"{score:.3f}%<br>({change})"
+                require(cell == expected, f"{label} {platform}: expected {expected}, found {cell}")
 
 
 def main():
@@ -54,14 +89,7 @@ def main():
         require(all(f"`{model}`" in text for model in MODELS), f"{name}: missing model")
         require(not re.search(r"\bthroughput\b|吞吐量|峰值显存", text, re.I),
                 f"{name}: keep throughput and memory figures in the dedicated document")
-    for split in ("TEST_CLEAN", "TEST_OTHER"):
-        tables = []
-        for name in ("README.md", "README_EN.md"):
-            section = files[name].partition(f"**{split}**\n\n")[2]
-            rows = section.partition("\n\n")[0].splitlines()[2:]
-            require(len(rows) == len(MODELS), f"{name}: missing {split} WER rows")
-            tables.append(rows)
-        require(tables[0] == tables[1], f"{split}: inconsistent WER data across languages")
+    check_wer(files)
     fixtures = json.loads((ROOT / "scripts/build/assets.json").read_text(encoding="utf8"))
     jfk = next(f for f in fixtures if f["file"] == "faster-whisper/tests/data/jfk.flac")
     require(jfk["sha256"] == JFK_SHA256, "Unexpected JFK fixture")

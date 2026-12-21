@@ -188,33 +188,35 @@ The seven models are `tiny`, `tiny.en`, `base.en`, `small`, `small.en`, `distil-
 
 #### LibriSpeech word error rate (WER)
 
-Each cell shows the measured WER for one model and split. Lower is better. The figure in parentheses is the relative change from NVIDIA A800, calculated as `(platform WER − A800 WER) / A800 WER × 100%`. A negative value means a lower WER than the A800 baseline.
+The five accelerator scores come from the [v1.0.0 release benchmark](docs/benchmark.md#4-word-error-rate). The NVIDIA A800 baseline comes from a separate CTranslate2 4.9.3 run. Both evaluations used the full splits, one utterance at a time, with `beam_size=5` and FlashAttention disabled.
 
-`distil-large-v3.5` refers to the `distil-large-v3.5-ct2` model in this repository. Some PPU and MLU scores differ from the [v1.0.0 release benchmark](docs/benchmark.md#4-word-error-rate). Use the benchmark's scores and settings to reproduce the release results.
+Lower WER is better. The relative change in parentheses uses the WER values shown to three decimal places. It equals `(platform WER − A800 WER) / A800 WER × 100%`. A negative value means a lower WER than the A800 baseline.
+
+`distil-large-v3.5` refers to the `distil-large-v3.5-ct2` model in this repository. For `tiny` and `large-v3`, [tokenizers vary across platforms](docs/benchmark.md#2-models-and-datasets).
 
 **TEST_CLEAN**
 
 | Whisper model | NVIDIA<br>A800 | Ascend<br>910B | Cambricon<br>MLU590 | MTT<br>S5000 | T-Head<br>PPU | Hygon<br>BW1000 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `tiny` | 7.231% | 7.237%<br>(+0.08%) | 7.249%<br>(+0.25%) | 7.249%<br>(+0.25%) | 7.240%<br>(+0.12%) | 7.250%<br>(+0.26%) |
-| `tiny.en` | 6.349% | 6.360%<br>(+0.17%) | 6.362%<br>(+0.20%) | 6.339%<br>(-0.16%) | 6.380%<br>(+0.49%) | 6.035%<br>(-4.95%) |
-| `base.en` | 4.774% | 4.759%<br>(-0.31%) | 4.772%<br>(-0.04%) | 4.778%<br>(+0.08%) | 4.780%<br>(+0.13%) | 4.782%<br>(+0.17%) |
-| `small` | 3.852% | 3.855%<br>(+0.08%) | 3.863%<br>(+0.29%) | 3.861%<br>(+0.23%) | 3.850%<br>(-0.05%) | 3.852%<br>(0.00%) |
-| `small.en` | 3.745% | 3.745%<br>(0.00%) | 3.755%<br>(+0.27%) | 3.745%<br>(0.00%) | 3.750%<br>(+0.13%) | 3.745%<br>(0.00%) |
+| `tiny` | 7.231% | 7.237%<br>(+0.08%) | 7.249%<br>(+0.25%) | 7.249%<br>(+0.25%) | 7.249%<br>(+0.25%) | 7.250%<br>(+0.26%) |
+| `tiny.en` | 6.349% | 6.360%<br>(+0.17%) | 6.362%<br>(+0.20%) | 6.339%<br>(-0.16%) | 6.052%<br>(-4.68%) | 6.035%<br>(-4.95%) |
+| `base.en` | 4.774% | 4.759%<br>(-0.31%) | 4.768%<br>(-0.13%) | 4.778%<br>(+0.08%) | 4.770%<br>(-0.08%) | 4.782%<br>(+0.17%) |
+| `small` | 3.852% | 3.855%<br>(+0.08%) | 3.872%<br>(+0.52%) | 3.861%<br>(+0.23%) | 3.844%<br>(-0.21%) | 3.852%<br>(0.00%) |
+| `small.en` | 3.745% | 3.745%<br>(0.00%) | 3.737%<br>(-0.21%) | 3.745%<br>(0.00%) | 3.739%<br>(-0.16%) | 3.745%<br>(0.00%) |
 | `distil-large-v3.5` | 2.954% | 2.942%<br>(-0.41%) | 2.954%<br>(0.00%) | 2.960%<br>(+0.20%) | 2.960%<br>(+0.20%) | 2.956%<br>(+0.07%) |
-| `large-v3` | 3.140% | 3.140%<br>(0.00%) | 3.150%<br>(+0.32%) | 3.142%<br>(+0.06%) | 3.150%<br>(+0.32%) | 3.146%<br>(+0.19%) |
+| `large-v3` | 3.140% | 3.140%<br>(0.00%) | 3.150%<br>(+0.32%) | 3.142%<br>(+0.06%) | 3.146%<br>(+0.19%) | 3.146%<br>(+0.19%) |
 
 **TEST_OTHER**
 
 | Whisper model | NVIDIA<br>A800 | Ascend<br>910B | Cambricon<br>MLU590 | MTT<br>S5000 | T-Head<br>PPU | Hygon<br>BW1000 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `tiny` | 15.542% | 15.588%<br>(+0.30%) | 15.530%<br>(-0.08%) | 15.553%<br>(+0.07%) | 15.570%<br>(+0.18%) | 15.551%<br>(+0.06%) |
-| `tiny.en` | 14.441% | 14.458%<br>(+0.12%) | 14.426%<br>(-0.10%) | 14.443%<br>(+0.01%) | 14.450%<br>(+0.06%) | 14.428%<br>(-0.09%) |
-| `base.en` | 10.899% | 10.920%<br>(+0.19%) | 10.909%<br>(+0.09%) | 10.892%<br>(-0.06%) | 10.890%<br>(-0.08%) | 10.888%<br>(-0.10%) |
-| `small` | 7.841% | 7.839%<br>(-0.03%) | 7.823%<br>(-0.23%) | 7.823%<br>(-0.23%) | 7.840%<br>(-0.01%) | 7.848%<br>(+0.09%) |
-| `small.en` | 7.321% | 7.327%<br>(+0.08%) | 7.317%<br>(-0.05%) | 7.317%<br>(-0.05%) | 7.320%<br>(-0.01%) | 7.315%<br>(-0.08%) |
-| `distil-large-v3.5` | 5.554% | 5.537%<br>(-0.31%) | 5.552%<br>(-0.04%) | 5.556%<br>(+0.04%) | 5.550%<br>(-0.07%) | 5.550%<br>(-0.07%) |
-| `large-v3` | 4.856% | 4.864%<br>(+0.16%) | 4.860%<br>(+0.08%) | 4.874%<br>(+0.37%) | 4.860%<br>(+0.08%) | 4.858%<br>(+0.04%) |
+| `tiny` | 15.542% | 15.588%<br>(+0.30%) | 15.536%<br>(-0.04%) | 15.553%<br>(+0.07%) | 15.549%<br>(+0.05%) | 15.551%<br>(+0.06%) |
+| `tiny.en` | 14.441% | 14.458%<br>(+0.12%) | 14.426%<br>(-0.10%) | 14.443%<br>(+0.01%) | 14.432%<br>(-0.06%) | 14.428%<br>(-0.09%) |
+| `base.en` | 10.899% | 10.920%<br>(+0.19%) | 10.922%<br>(+0.21%) | 10.892%<br>(-0.06%) | 10.895%<br>(-0.04%) | 10.888%<br>(-0.10%) |
+| `small` | 7.841% | 7.839%<br>(-0.03%) | 7.839%<br>(-0.03%) | 7.823%<br>(-0.23%) | 7.837%<br>(-0.05%) | 7.848%<br>(+0.09%) |
+| `small.en` | 7.321% | 7.327%<br>(+0.08%) | 7.319%<br>(-0.03%) | 7.317%<br>(-0.05%) | 7.319%<br>(-0.03%) | 7.315%<br>(-0.08%) |
+| `distil-large-v3.5` | 5.554% | 5.537%<br>(-0.31%) | 5.558%<br>(+0.07%) | 5.556%<br>(+0.04%) | 5.554%<br>(0.00%) | 5.550%<br>(-0.07%) |
+| `large-v3` | 4.856% | 4.864%<br>(+0.16%) | 4.866%<br>(+0.21%) | 4.874%<br>(+0.37%) | 4.851%<br>(-0.10%) | 4.858%<br>(+0.04%) |
 
 ## Known limitations and test scope
 
