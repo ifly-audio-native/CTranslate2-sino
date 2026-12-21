@@ -68,6 +68,10 @@ def restore(row, root, offline=False):
         with urlopen(row["url"], timeout=90) as source, tmp.open("wb") as out:
             shutil.copyfileobj(source, out, 1024 * 1024)
         check(tmp, row["sha256"])
+        # The DCU container reads the pinned, public JFK recording as a different UID.
+        # Never modify permissions on files already supplied by the user.
+        if row["file"] == JFK and os.name == "posix":
+            tmp.chmod(0o644)
         # Atomically publish a checked file without replacing a concurrent writer.
         try:
             os.link(tmp, dest)

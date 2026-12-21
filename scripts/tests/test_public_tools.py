@@ -188,6 +188,11 @@ class AssetTests(unittest.TestCase):
                 fetch_assets.restore(self.row, root)
                 self.assertEqual(opened.call_count, 1)
                 dest = root / self.row["file"]
+                if os.name == "posix":
+                    self.assertEqual(dest.stat().st_mode & 0o777, 0o644)
+                    dest.chmod(0o600)
+                    fetch_assets.restore(self.row, root)
+                    self.assertEqual(dest.stat().st_mode & 0o777, 0o600)
                 dest.write_bytes(b"existing")
                 with self.assertRaisesRegex(ValueError, "mismatch"):
                     fetch_assets.restore(self.row, root)

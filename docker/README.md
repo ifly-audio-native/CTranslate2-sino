@@ -8,7 +8,7 @@ For a quick check, use the local dependency image and the two release wheels. Th
 
 ## 1. 选择镜像 · Choose an image
 
-**公开镜像地址待发布。** 以下为本地标签和镜像 ID 前 12 位。ID 用于与测试记录核对，不能替代仓库提供的 manifest digest。四种 Docker 环境使用下方入口分别完成了一次单卡 FP16 冒烟。PPU 的安装验收在 SDK 环境完成，表内为历史构建镜像，未复核其上传版本。
+正式镜像尚未上传，文件名见[首页清单](../README.md#测试镜像与运行环境)。 以下为本地标签和镜像 ID 前 12 位。ID 用于与测试记录核对，不能替代仓库提供的 manifest digest。四种 Docker 环境使用下方入口分别完成了一次单卡 FP16 冒烟。PPU 的安装验收在 SDK 环境完成，表内为历史构建镜像，未复核其上传版本。
 
 | 平台 | 架构 | 依赖环境或本地镜像标签 | 镜像 ID 前缀 | 参考入口 |
 |---|---|---|---|---|
@@ -68,7 +68,7 @@ bash docker/run.sh "$PLATFORM" smoke
 | `musa` | 指定 `CARD`，通过 mthreads 运行时和 MTHREADS_VISIBLE_DEVICES 隔离，容器逻辑设备为 0。MATE 需要 launcher、内核文件和 TVM-FFI。 |
 | `mlu` | 映射所选卡的 cambricon_dev、cambricon_ipcm 及 cambricon_ctl，保留 Neuware 和镜像内 Python 依赖。 |
 | `npu` | 映射 davinci 设备和管理节点，挂载驱动、DCMI 和安装信息。镜像内启用 CANN，对单卡使用逻辑 0。 |
-| `dcu` | 根据 PCI 地址选择 `RENDER`，可先运行 `ls -l /dev/dri/by-path/`。传入 KFD 和单一 render 节点，使用镜像内已有的非特权用户。实际设备由 RENDER 决定。 |
+| `dcu` | 根据 PCI 地址选择 `RENDER`，可先运行 `ls -l /dev/dri/by-path/`。传入 KFD 和单一 render 节点，使用镜像内已有的非特权用户。实际设备由 RENDER 决定。确保容器用户能读取挂载的脚本、wheel、模型和 JFK。脚本只给新下载的公开 JFK 设置 0644，已有文件权限不变。 |
 | `ppu` | 在有权限的宿主机上设置 `ENGINE=podman` 或 `docker`，映射 alixpu、alixpu_ctl 和选定的 alixpu_ppuN。若已在 SDK Pod 中，使用[安装步骤](../README.md#安装)和 `CUDA_VISIBLE_DEVICES`，不在 Pod 内启动嵌套容器。 |
 | `nvidia` | 安装 NVIDIA Container Toolkit，使用 `--gpus device=N` 选择设备。 |
 
