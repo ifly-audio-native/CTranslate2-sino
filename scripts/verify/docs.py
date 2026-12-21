@@ -6,6 +6,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
+from project_version import read_version
 from run_platform_tests import DEVICES, JFK_SHA256, MODELS
 
 PUBLIC = [
@@ -40,10 +41,15 @@ def main():
                 ids = {re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-") for h in headings}
                 require(anchor in ids, f"{name}: missing anchor {ref}")
             links += 1
+    project = read_version()
+    tag = f"v{project}"
+    require(f"## {tag}" in files["CHANGELOG.md"].splitlines(), f"Missing changelog entry for {tag}")
+    for name in ("README.md", "README_EN.md", "docs/release.md"):
+        require(f"https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/{tag}" in files[name],
+                f"{name}: missing release link for {tag}")
     for name in ("README.md", "README_EN.md"):
         text = files[name]
-        require("https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0" in text,
-                f"{name}: missing release link")
+        require(f" {project}](VERSION)" in text, f"{name}: missing project version")
         require(all(f"`{key}`" in text for key in DEVICES), f"{name}: missing platform")
         require(all(f"`{model}`" in text for model in MODELS), f"{name}: missing model")
         require(not re.search(r"\bWER\b|\bthroughput\b|吞吐量|峰值显存", text, re.I),

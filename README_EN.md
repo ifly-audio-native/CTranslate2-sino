@@ -1,6 +1,6 @@
 # CTranslate2-sino
 
-[简体中文](README.md) · [Download v1.0.0](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0) · [Choose and install wheels](docs/installation.md) · [Prepare inputs](docs/guide.md#2-prepare-the-model-and-recording) · [Accuracy and reproduction](docs/benchmark.md) · [FlashAttention](docs/flash-attention.md)
+[简体中文](README.md) · [Project version 1.0.0](VERSION) · [Download v1.0.0](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0) · [Choose and install wheels](docs/installation.md) · [Prepare inputs](docs/guide.md#2-prepare-the-model-and-recording) · [Accuracy and reproduction](docs/benchmark.md) · [FlashAttention](docs/flash-attention.md)
 
 Run Whisper transcription on six accelerator platforms with one Python API. This repository integrates [CTranslate2 4.9.3](https://github.com/OpenNMT/CTranslate2) and [faster-whisper 1.2.1](https://github.com/SYSTRAN/faster-whisper). Hygon uses its vendor's CT2 4.8.3 backend.
 

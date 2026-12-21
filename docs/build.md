@@ -257,6 +257,8 @@ The Hygon package uses a vendor CT2 4.8.3 native library and includes OpenBLAS. 
 
 ## 9. Python packaging
 
+The release scripts read the numeric project version from [VERSION](../VERSION). Run `python3 scripts/project_version.py --build` to check it before compiling. See [wheel versions](release.md) for the upstream versions and platform suffixes.
+
 Run these commands from the repository root with CPython 3.10, setuptools, wheel, pybind11 2.13.6 and the appropriate toolchain. Choose only one backend. The PPU script builds its native library and applies the MKL preload and loader changes in a temporary staging tree. The other examples take the corresponding installation prefix from sections 5–7.
 
 ```bash

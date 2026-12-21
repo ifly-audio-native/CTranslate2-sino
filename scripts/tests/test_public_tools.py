@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "scripts"
 sys.path[:0] = [str(SCRIPTS), str(SCRIPTS / "release"), str(SCRIPTS / "build"), str(SCRIPTS / "verify")]
 
+import project_version
 import run_platform_tests as runner
 import transcribe
 import verify_pair
@@ -29,6 +30,55 @@ import report
 
 def load(name):
     return json.loads((ROOT / name).read_text(encoding="utf-8"))
+
+
+class VersionTests(unittest.TestCase):
+    def test_numeric_version_file(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "VERSION"
+            for raw in ("", "1.0", "v1.0.0", "01.2.3", "1.0.0+dev", "1.0.0\n2.0.0", "1.2.3 "):
+                with self.subTest(raw=raw), self.assertRaises(ValueError):
+                    path.write_text(raw, encoding="ascii")
+                    project_version.read_version(path)
+            path.write_text("12.0.34\n", encoding="ascii")
+            self.assertEqual(project_version.read_version(path), "12.0.34")
+
+    def test_tag_and_build_version(self):
+        version = project_version.read_version()
+        cli = [sys.executable, "-I", str(SCRIPTS / "project_version.py")]
+        with TemporaryDirectory() as tmp:
+            result = subprocess.check_output(cli + ["--check-tag", f"v{version}"], cwd=tmp, text=True)
+            self.assertEqual(result.strip(), version)
+            for tag in (version, f"v{version}.0", ""):
+                result = subprocess.run(cli + ["--check-tag", tag], cwd=tmp, capture_output=True)
+                self.assertNotEqual(result.returncode, 0)
+        with patch.dict(os.environ, CT2_PROJECT_VERSION=version):
+            self.assertEqual(project_version.build_version(), version)
+        with patch.dict(os.environ, CT2_PROJECT_VERSION=version + ".1"):
+            with self.assertRaisesRegex(ValueError, "CT2_PROJECT_VERSION"):
+                project_version.build_version()
+
+    def test_changed_version_reaches_wheel_and_notice_names(self):
+        with TemporaryDirectory() as tmp:
+            scripts = Path(tmp) / "scripts"
+            (scripts / "release").mkdir(parents=True)
+            for filename in ("project_version.py", "release/verify_assets.py"):
+                (scripts / filename).write_bytes((SCRIPTS / filename).read_bytes())
+            (Path(tmp) / "VERSION").write_text("2.3.4", encoding="ascii")
+            command = (
+                "import runpy; data = runpy.run_path('scripts/release/verify_assets.py'); "
+                "print(*sorted(data['WHEELS']), data['NOTICE'], sep='\\n')"
+            )
+            names = subprocess.check_output([sys.executable, "-I", "-c", command], cwd=tmp, text=True)
+            self.assertEqual(len(names.splitlines()), 7)
+            self.assertTrue(all(".2.3.4-" in name for name in names.splitlines()))
+
+    def test_new_version_requires_its_own_manifest(self):
+        with TemporaryDirectory() as tmp, patch.object(verify_pair, "PROJECT_VERSION", "99.99.99"):
+            folder = Path(tmp)
+            (folder / "SHA256SUMS").write_bytes(b"")
+            with self.assertRaisesRegex(ValueError, "No approved SHA256SUMS"):
+                verify_pair.verify_pair(folder, "mlu")
 
 
 class ReportTests(unittest.TestCase):
@@ -90,10 +140,11 @@ class EntryTests(unittest.TestCase):
             transcribe.build_parser().parse_args(["--model", "tiny"])
 
     def test_platform_packages_and_devices(self):
+        project = project_version.read_version()
         expected = {
-            "ppu": ("cuda", "4.9.3+ppu.1.0.0"), "musa": ("cuda", "4.9.3+musa.1.0.0"),
-            "npu": ("ascend", "4.9.3+ascend.1.0.0"), "mlu": ("mlu", "4.9.3+mlu.1.0.0"),
-            "dcu": ("cuda", "4.8.3+hygon.1.0.0"), "nvidia": ("cuda", "4.9.3"),
+            "ppu": ("cuda", f"4.9.3+ppu.{project}"), "musa": ("cuda", f"4.9.3+musa.{project}"),
+            "npu": ("ascend", f"4.9.3+ascend.{project}"), "mlu": ("mlu", f"4.9.3+mlu.{project}"),
+            "dcu": ("cuda", f"4.8.3+hygon.{project}"), "nvidia": ("cuda", "4.9.3"),
         }
         self.assertEqual(set(expected), set(runner.DEVICES))
         for platform, (device, version) in expected.items():
@@ -108,13 +159,13 @@ class EntryTests(unittest.TestCase):
                     ct.get_device_count = lambda name: int(name == "ascend")
                 # Patch only the native loader observation. No real device is accessed.
                 fake = {"ctranslate2": ct, "faster_whisper": SimpleNamespace(__version__="1.2.1")}
-                packages = {"ctranslate2": version, "faster-whisper": "1.2.1+sino.1.0.0"}
+                packages = {"ctranslate2": version, "faster-whisper": f"1.2.1+sino.{project}"}
                 mapped = str((ROOT / "dummy" / "libctranslate2.so.4").resolve())
                 with patch.dict(sys.modules, fake), patch.object(runner.metadata, "version", packages.__getitem__), \
                         patch.object(Path, "read_text", return_value=mapped):
                     env = runner.environment(platform)
                     self.assertEqual(env["device"], device)
-                    packages["ctranslate2"] = "4.9.3+other.1.0.0"
+                    packages["ctranslate2"] = f"4.9.3+other.{project}"
                     with self.assertRaises(ValueError):
                         runner.environment(platform)
 
@@ -126,15 +177,16 @@ class EntryTests(unittest.TestCase):
     def test_selective_install_and_vendor_notice(self):
         for key, vendor in verify_pair.VENDORS.items():
             pair = verify_pair.filenames(key)
-            self.assertIn(f"+{vendor}.", pair[0])
-            self.assertTrue(pair[1].startswith("faster_whisper-"))
+            version = project_version.read_version()
+            self.assertIn(f"+{vendor}.{version}-cp310-", pair[0])
+            self.assertEqual(pair[1], f"faster_whisper-1.2.1+sino.{version}-py3-none-any.whl")
             self.assertEqual(verify_pair.NOTICE in pair, key == "dcu")
         with TemporaryDirectory() as temp:
             folder = Path(temp)
             with self.assertRaises(ValueError):
                 verify_pair.verify_pair(folder, "dcu")
             (folder / "SHA256SUMS").write_text("bad\n", encoding="ascii")
-            with self.assertRaisesRegex(ValueError, "v1.0.0"):
+            with self.assertRaisesRegex(ValueError, f"v{project_version.read_version()}"):
                 verify_pair.verify_pair(folder, "dcu")
 
     def test_repository_metadata(self):
@@ -159,6 +211,7 @@ class EntryTests(unittest.TestCase):
             raw = subprocess.check_output(["bash", str(ROOT / "docker/run.sh"), platform, "smoke"],
                                           env=env, text=True)
             self.assertIn(flag, raw)
+            self.assertIn("/src/VERSION", raw)
             self.assertIn("--pull=never", raw)
             self.assertIn("--network none", raw)
             self.assertNotIn("--privileged", raw)

@@ -10,6 +10,9 @@ from pathlib import Path
 import re
 import sys
 
+from project_version import read_version
+
+PROJECT_VERSION = read_version()
 DEVICES = {"ppu": "cuda", "musa": "cuda", "mlu": "mlu", "npu": "ascend",
            "dcu": "cuda", "nvidia": "cuda"}
 MODELS = ("tiny", "tiny.en", "base.en", "small", "small.en",
@@ -33,14 +36,15 @@ def environment(platform):
     vendor = {"npu": "ascend", "dcu": "hygon"}.get(platform, platform)
     ct_dist = metadata.version("ctranslate2")
     fw_dist = metadata.version("faster-whisper")
+    frontend = f"1.2.1+sino.{PROJECT_VERSION}"
     require(ct.__version__ == backend and fw.__version__ == "1.2.1",
             "Check the backend and frontend module versions")
     if platform == "nvidia":
-        require(ct_dist == backend and fw_dist in ("1.2.1", "1.2.1+sino.1.0.0"),
+        require(ct_dist == backend and fw_dist in ("1.2.1", frontend),
                 "NVIDIA uses the source-built CUDA backend")
     else:
-        require(ct_dist == f"{backend}+{vendor}.1.0.0" and fw_dist == "1.2.1+sino.1.0.0",
-                "Install the selected v1.0.0 backend and shared frontend together")
+        require(ct_dist == f"{backend}+{vendor}.{PROJECT_VERSION}" and fw_dist == frontend,
+                f"Install the selected v{PROJECT_VERSION} backend and shared frontend together")
         native = Path(ct.__file__).resolve().with_name("libctranslate2.so.4")
         mappings = Path("/proc/self/maps").read_text()
         require(str(native) in mappings, "Expected the installed wheel's native library")

@@ -2,6 +2,8 @@
 
 ## Before preparing a draft
 
+- [ ] Set [VERSION](../VERSION) to the numeric project version. Run `python3 scripts/project_version.py --check-tag "$TAG"` with the planned tag. Use `CTranslate2-sino $TAG` for the release title.
+- [ ] Update the release links, changelog, package examples and test report schema. Check the vendor wheel separately. After independent review, pin the new manifest digest under its own version in [verify_pair.py](../scripts/release/verify_pair.py).
 - [ ] Confirm the repository, default branch, code owners and a review path for changes by a code owner. Check whether branch protection is available for the current visibility and plan.
 - [ ] Check the [security policy](../SECURITY.md) and who receives confidential reports.
 - [ ] Record the reviewed commit, its tree and the annotated tag target. Match them to the verified build inputs.

@@ -14,6 +14,7 @@ case "$engine" in docker|podman) ;; *) echo 'Use docker or podman' >&2; exit 2;;
 opts=(--rm --pull=never --network none --read-only --security-opt=no-new-privileges
       --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777,size=5g --shm-size 2g --workdir /tmp
       --mount "type=bind,src=$root/scripts,dst=/src/scripts,readonly"
+      --mount "type=bind,src=$root/VERSION,dst=/src/VERSION,readonly"
       -e HOME=/tmp -e HF_HUB_OFFLINE=1 -e PYTHONDONTWRITEBYTECODE=1
       -e PIP_DISABLE_PIP_VERSION_CHECK=1 -e PIP_NO_CACHE_DIR=1
       -e OMP_NUM_THREADS=1 -e MKL_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1)

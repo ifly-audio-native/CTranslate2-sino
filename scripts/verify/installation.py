@@ -1,4 +1,4 @@
-"""Check an installed v1.0.0 pair on a single accelerator."""
+"""Check an installed release pair on a single accelerator."""
 import argparse
 import importlib.metadata as md
 from pathlib import Path
@@ -8,6 +8,9 @@ import sys
 import ctranslate2 as ct
 import faster_whisper as fw
 from faster_whisper import WhisperModel
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from project_version import read_version
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("platform", choices=["ppu", "musa", "mlu", "npu", "dcu"])
@@ -24,7 +27,8 @@ ct_dist = md.version("ctranslate2")
 fw_dist = md.version("faster-whisper")
 if ct.__version__ != upstream or fw.__version__ != "1.2.1":
     sys.exit("Unexpected module versions")
-if ct_dist != f"{upstream}+{vendor}.1.0.0" or fw_dist != "1.2.1+sino.1.0.0":
+project = read_version()
+if ct_dist != f"{upstream}+{vendor}.{project}" or fw_dist != f"1.2.1+sino.{project}":
     sys.exit(f"Unexpected distribution versions: {ct_dist} / {fw_dist}")
 device = {"mlu": "mlu", "npu": "ascend"}.get(args.platform, "cuda")
 if device == "cuda":

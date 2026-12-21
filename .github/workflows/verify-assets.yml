@@ -30,7 +30,7 @@ jobs:
           MANIFEST: ${{ inputs.manifest }}
         run: |
           set -euo pipefail
-          test "$TAG" = v1.0.0
+          python3 scripts/project_version.py --check-tag "$TAG"
           dir="$(mktemp -d)"
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$dir"
           args=()

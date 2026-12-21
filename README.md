@@ -1,6 +1,6 @@
 # CTranslate2-sino
 
-[English](README_EN.md) · [下载 v1.0.0](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0) · [选包与安装](docs/installation.md) · [准备模型与音频](docs/guide_zh.md#2-准备模型与音频) · [精度与复现](docs/benchmark.md) · [FlashAttention](docs/flash-attention.md)
+[English](README_EN.md) · [项目版本 1.0.0](VERSION) · [下载 v1.0.0](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0) · [选包与安装](docs/installation.md) · [准备模型与音频](docs/guide_zh.md#2-准备模型与音频) · [精度与复现](docs/benchmark.md) · [FlashAttention](docs/flash-attention.md)
 
 使用同一个 Python 接口在六种加速卡上运行 Whisper 语音转写。仓库包含 [CTranslate2 4.9.3](https://github.com/OpenNMT/CTranslate2) 推理引擎和 [faster-whisper 1.2.1](https://github.com/SYSTRAN/faster-whisper) 前端。海光使用厂商提供的 CT2 4.8.3 后端。
 

@@ -1,4 +1,4 @@
-"""Offline v1.0.0 release verification. Python 3.10+, standard library only."""
+"""Offline release verification. Python 3.10+, standard library only."""
 import argparse
 import base64
 import csv
@@ -10,17 +10,22 @@ import re
 import sys
 from zipfile import ZipFile, BadZipFile
 
-NOTICE = "ctranslate2-4.8.3+hygon.1.0.0-LICENSE-NOTICE.md"
+# The offline verifier also runs with python -I, which omits the script directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from project_version import read_version
+
+PROJECT_VERSION = read_version()
+NOTICE = f"ctranslate2-4.8.3+hygon.{PROJECT_VERSION}-LICENSE-NOTICE.md"
 DOCUMENTS = {"INSTALL.md", "FLASH_ATTENTION.md", "benchmark.md",
              "RELEASE_NOTES.md", "THIRD_PARTY_NOTICES.md"}
 WHEELS = {
-    f"ctranslate2-{version}+{vendor}.1.0.0-cp310-cp310-linux_{arch}.whl"
+    f"ctranslate2-{version}+{vendor}.{PROJECT_VERSION}-cp310-cp310-linux_{arch}.whl"
     for vendor, version, arch in [
         ("ppu", "4.9.3", "x86_64"), ("musa", "4.9.3", "x86_64"),
         ("mlu", "4.9.3", "x86_64"), ("ascend", "4.9.3", "aarch64"),
         ("hygon", "4.8.3", "x86_64"),
     ]
-} | {"faster_whisper-1.2.1+sino.1.0.0-py3-none-any.whl"}
+} | {f"faster_whisper-1.2.1+sino.{PROJECT_VERSION}-py3-none-any.whl"}
 
 
 def require(ok, message):

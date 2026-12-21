@@ -21,6 +21,7 @@ jobs:
       - name: Validate scripts and manifests
         run: |
           set -euo pipefail
+          python scripts/project_version.py --build
           python -m compileall -q scripts
           python scripts/run_platform_tests.py --help
           python scripts/transcribe.py --help

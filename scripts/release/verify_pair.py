@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check a selective v1.0.0 download before installation. Standard library only."""
+"""Check a selective release download before installation. Standard library only."""
 import argparse
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -7,9 +7,12 @@ import re
 import sys
 from zipfile import BadZipFile
 
-from verify_assets import NOTICE, WHEELS, check_wheel, require, sha
+from verify_assets import NOTICE, PROJECT_VERSION, WHEELS, check_wheel, require, sha
 
-MANIFEST_SHA256 = "a8a813b38468dae52aee5a63cbc1a852689390be7b28ed2ac30dfea6880087a4"
+# Independently reviewed SHA256SUMS digests. Never reuse a pin after a version bump.
+APPROVED_MANIFESTS = {
+    "1.0.0": "a8a813b38468dae52aee5a63cbc1a852689390be7b28ed2ac30dfea6880087a4",
+}
 VENDORS = {"ppu": "ppu", "musa": "musa", "mlu": "mlu", "npu": "ascend", "dcu": "hygon"}
 
 
@@ -23,7 +26,9 @@ def filenames(platform):
 def verify_pair(folder, platform):
     manifest = folder / "SHA256SUMS"
     require(manifest.is_file() and not manifest.is_symlink(), "Missing or linked SHA256SUMS")
-    require(sha(manifest) == MANIFEST_SHA256, "Expected v1.0.0 SHA256SUMS")
+    expected = APPROVED_MANIFESTS.get(PROJECT_VERSION)
+    require(expected, f"No approved SHA256SUMS for v{PROJECT_VERSION}")
+    require(sha(manifest) == expected, f"Expected v{PROJECT_VERSION} SHA256SUMS")
     sums = {}
     for line in manifest.read_text(encoding="ascii").splitlines():
         digest, name = line.split("  ", 1)

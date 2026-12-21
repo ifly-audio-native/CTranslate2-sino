@@ -2,11 +2,18 @@
 import argparse,os,platform,shutil,subprocess,sys,tempfile,zipfile
 from pathlib import Path
 root=Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(root / "scripts"))
+from project_version import build_version
+
 parser=argparse.ArgumentParser()
 parser.add_argument('target',choices=['mlu','musa','ascend'])
 parser.add_argument('prefix',type=Path)
 parser.add_argument('--prepare-only',action='store_true',help='Validate staging logic without compiling or installing')
 args=parser.parse_args()
+try:
+    project = build_version()
+except (OSError, ValueError) as exc:
+    parser.error(str(exc))
 prefix=args.prefix.resolve()
 machine='aarch64' if args.target=='ascend' else 'x86_64'
 if not args.prepare_only and (sys.platform!='linux' or platform.machine()!=machine or sys.version_info[:2]!=(3,10)):
@@ -28,12 +35,11 @@ with tempfile.TemporaryDirectory(prefix='ct2-wheel-') as work:
     compile(src,str(setup),'exec')
     setup.write_text(src)
     if args.prepare_only:
-        print('Staging check passed. No compilation performed.')
+        print(f'Staging check passed for {args.target}.{project}. No compilation performed.')
         sys.exit(0)
     lib=next((prefix/k/'libctranslate2.so.4.9.3' for k in ['lib','lib64'] if (prefix/k/'libctranslate2.so.4.9.3').is_file()),None)
     if not lib or not (prefix/'include/ctranslate2').is_dir():parser.error('Missing the installed library or headers')
     shutil.copyfile(lib,stage/'ctranslate2/libctranslate2.so.4')
-    project=os.environ.get('CT2_PROJECT_VERSION','1.0.0')
     env=dict(os.environ,CTRANSLATE2_ROOT=str(prefix),CT2_LOCAL_VERSION=args.target+'.'+project)
     subprocess.run([sys.executable,'setup.py','bdist_wheel'],check=True,cwd=stage,env=env)
     wheel,=(stage/'dist').glob('*.whl')

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../../faster-whisper"
+project=$(python3 ../scripts/project_version.py --build)
 asset=faster_whisper/assets/silero_vad_v6.onnx
 if [[ ! -s $asset ]]; then
   mkdir -p "$(dirname "$asset")"
@@ -9,5 +10,5 @@ if [[ ! -s $asset ]]; then
   mv "$asset.tmp" "$asset"
 fi
 echo "914fd98ac0a73d69ba1e70c9b1d66acb740eff90500dfde08b89a961b168a6a9  $asset" | sha256sum -c -
-SOURCE_DATE_EPOCH=1767225600 CT2_LOCAL_VERSION=sino.1.0.0 python3 setup.py bdist_wheel
-python3 ../scripts/build/finalize_wheel.py dist/faster_whisper-1.2.1+sino.1.0.0-py3-none-any.whl
+SOURCE_DATE_EPOCH=1767225600 CT2_LOCAL_VERSION="sino.$project" python3 setup.py bdist_wheel
+python3 ../scripts/build/finalize_wheel.py "dist/faster_whisper-1.2.1+sino.$project-py3-none-any.whl"

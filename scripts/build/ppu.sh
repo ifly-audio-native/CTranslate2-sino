@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+project=$(python3.10 "$root/scripts/project_version.py" --build)
 work=$(mktemp -d)
 trap 'rm -r -- "$work"' EXIT
 out="$root/dist"
@@ -41,5 +42,5 @@ _ppu_native = _ctypes.CDLL(str(_Path(__file__).with_name("libctranslate2.so.4"))
 PY
 install -m755 "$work/install"/lib/libctranslate2.so.4.9.3 ctranslate2/libctranslate2.so.4
 export CMAKE_BUILD_PARALLEL_LEVEL=8 SOURCE_DATE_EPOCH=1767225600
-CTRANSLATE2_ROOT="$work/install" CT2_LOCAL_VERSION=ppu.1.0.0 python3.10 setup.py bdist_wheel -d "$out"
-python3.10 "$root/scripts/build/finalize_wheel.py" "$out/ctranslate2-4.9.3+ppu.1.0.0-cp310-cp310-linux_x86_64.whl"
+CTRANSLATE2_ROOT="$work/install" CT2_LOCAL_VERSION="ppu.$project" python3.10 setup.py bdist_wheel -d "$out"
+python3.10 "$root/scripts/build/finalize_wheel.py" "$out/ctranslate2-4.9.3+ppu.$project-cp310-cp310-linux_x86_64.whl"
