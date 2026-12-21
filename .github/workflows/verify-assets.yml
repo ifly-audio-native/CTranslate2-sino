@@ -1,0 +1,38 @@
+name: Verify release assets
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release tag
+        required: true
+        type: string
+      manifest:
+        description: Independently reviewed SHA256SUMS digest
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check published files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+          MANIFEST: ${{ inputs.manifest }}
+        run: |
+          set -euo pipefail
+          test "$TAG" = v1.0.0
+          dir="$(mktemp -d)"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$dir"
+          args=()
+          if [[ -n "$MANIFEST" ]]; then args+=(--manifest-sha256 "$MANIFEST"); fi
+          bash scripts/release/verify-assets.sh "$dir" "${args[@]}"

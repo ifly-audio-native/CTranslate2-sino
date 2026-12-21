@@ -1,0 +1,137 @@
+[
+  {
+    "file": "tests/data/audio/jfk.npy",
+    "url": "https://raw.githubusercontent.com/OpenNMT/CTranslate2/d2922925f438c7056d6a746f409333a9b509ecee/tests/data/audio/jfk.npy",
+    "sha256": "bd89da19d13c20998bebff269286e7fa26f5819cb140538414b9a87b4f528937"
+  },
+  {
+    "file": "tests/data/audio/jfk_alignments.json",
+    "url": "https://raw.githubusercontent.com/OpenNMT/CTranslate2/d2922925f438c7056d6a746f409333a9b509ecee/tests/data/audio/jfk_alignments.json",
+    "sha256": "76fd4d089eaa8be461301e46fe626b92f24c7aebbbda9f6f332e977be8cf0e5d"
+  },
+  {
+    "file": "tests/data/audio/mr_quilter.npy",
+    "url": "https://raw.githubusercontent.com/OpenNMT/CTranslate2/d2922925f438c7056d6a746f409333a9b509ecee/tests/data/audio/mr_quilter.npy",
+    "sha256": "e6c20e3ff002c4ef2fb693e8cb178b03bdddf025b61c3242bf970c2a4af28ba3"
+  },
+  {
+    "file": "tests/data/audio/mr_quilter_alignments.json",
+    "url": "https://raw.githubusercontent.com/OpenNMT/CTranslate2/d2922925f438c7056d6a746f409333a9b509ecee/tests/data/audio/mr_quilter_alignments.json",
+    "sha256": "9a36192dce725774b15f48a0797901b41fb7d7ff7c0ba58c7434b78439a87802"
+  },
+  {
+    "file": "tests/data/marian/vocab.expected.txt",
+    "url": "https://raw.githubusercontent.com/OpenNMT/CTranslate2/d2922925f438c7056d6a746f409333a9b509ecee/tests/data/marian/vocab.expected.txt",
+    "sha256": "36dcf097fb1e76b82f618f0ed3fbb798beb2115588ea05e96e77404d16913634"
+  },
+  {
+    "file": "tests/data/marian/vocab.yml",
+    "url": "https://raw.githubusercontent.com/OpenNMT/CTranslate2/d2922925f438c7056d6a746f409333a9b509ecee/tests/data/marian/vocab.yml",
+    "sha256": "ab8d5a9990751282ae68bb19fececbf895965e777447c7f68434fd3f8ad13ebe"
+  },
+  {
+    "file": "tests/data/models/v1/aren-transliteration-i16/model.bin",
+    "url": "https://raw.githubusercontent.com/OpenNMT/CTranslate2/d2922925f438c7056d6a746f409333a9b509ecee/tests/data/models/v1/aren-transliteration-i16/model.bin",
+    "sha256": "0679202c8d70910962443093d3c9b981374bbf176677592e8b2947329b7e230e"
+  },
+  {
+    "file": "tests/data/models/v1/aren-transliteration-i16/source_vocabulary.txt",
+    "url": "https://raw.githubusercontent.com/OpenNMT/CTranslate2/d2922925f438c7056d6a746f409333a9b509ecee/tests/data/models/v1/aren-transliteration-i16/source_vocabulary.txt",
+    "sha256": "744aec49e2eb7f89afb2677c79352e073293ec92123780ad3385aa27e58483b9"
+  },
+  {
+    "file": "tests/data/models/v1/aren-transliteration-i16/target_vocabulary.txt",
+    "url": "https://raw.githubusercontent.com/OpenNMT/CTranslate2/d2922925f438c7056d6a746f409333a9b509ecee/tests/data/models/v1/aren-transliteration-i16/target_vocabulary.txt",
+    "sha256": "0bfd1b5e1b52842cff5df18b420df3ca674b51ee447bdd47c6aa907797d9cba4"
+  },
+  {
+    "file": "tests/data/models/v1/aren-transliteration/model.bin",
+    "url": "https://raw.githubusercontent.com/OpenNMT/CTranslate2/d2922925f438c7056d6a746f409333a9b509ecee/tests/data/models/v1/aren-transliteration/model.bin",
+    "sha256": "dcc65eeba74b8cef968489e6b7740af9fea9f42ce45a567f2b95b176e851c39f"
+  },
+  {
+    "file": "tests/data/models/v1/aren-transliteration/source_vocabulary.txt",
+    "url": "https://raw.githubusercontent.com/OpenNMT/CTranslate2/d2922925f438c7056d6a746f409333a9b509ecee/tests/data/models/v1/aren-transliteration/source_vocabulary.txt",
+    "sha256": "744aec49e2eb7f89afb2677c79352e073293ec92123780ad3385aa27e58483b9"
+  },
+  {
+    "file": "tests/data/models/v1/aren-transliteration/target_vocabulary.txt",
+    "url": "https://raw.githubusercontent.com/OpenNMT/CTranslate2/d2922925f438c7056d6a746f409333a9b509ecee/tests/data/models/v1/aren-transliteration/target_vocabulary.txt",
+    "sha256": "0bfd1b5e1b52842cff5df18b420df3ca674b51ee447bdd47c6aa907797d9cba4"
+  },
+  {
+    "file": "tests/data/models/v2/aren-transliteration-i16/model.bin",
+    "url": "https://raw.githubusercontent.com/OpenNMT/CTranslate2/d2922925f438c7056d6a746f409333a9b509ecee/tests/data/models/v2/aren-transliteration-i16/model.bin",
+    "sha256": "199790bdebb09c4552fef17baa261e3f14661cafb123bd4f75162735f4b78eab"
+  },
+  {
+    "file": "tests/data/models/v2/aren-transliteration-i16/source_vocabulary.txt",
+    "url": "https://raw.githubusercontent.com/OpenNMT/CTranslate2/d2922925f438c7056d6a746f409333a9b509ecee/tests/data/models/v2/aren-transliteration-i16/source_vocabulary.txt",
+    "sha256": "744aec49e2eb7f89afb2677c79352e073293ec92123780ad3385aa27e58483b9"
+  },
+  {
+    "file": "tests/data/models/v2/aren-transliteration-i16/target_vocabulary.txt",
+    "url": "https://raw.githubusercontent.com/OpenNMT/CTranslate2/d2922925f438c7056d6a746f409333a9b509ecee/tests/data/models/v2/aren-transliteration-i16/target_vocabulary.txt",
+    "sha256": "0bfd1b5e1b52842cff5df18b420df3ca674b51ee447bdd47c6aa907797d9cba4"
+  },
+  {
+    "file": "tests/data/models/v2/aren-transliteration-i8/model.bin",
+    "url": "https://raw.githubusercontent.com/OpenNMT/CTranslate2/d2922925f438c7056d6a746f409333a9b509ecee/tests/data/models/v2/aren-transliteration-i8/model.bin",
+    "sha256": "f99f62a5b5037a951c36be758668457cf7c13af8ce19cdd15b2f0d45d0f073f2"
+  },
+  {
+    "file": "tests/data/models/v2/aren-transliteration-i8/source_vocabulary.txt",
+    "url": "https://raw.githubusercontent.com/OpenNMT/CTranslate2/d2922925f438c7056d6a746f409333a9b509ecee/tests/data/models/v2/aren-transliteration-i8/source_vocabulary.txt",
+    "sha256": "744aec49e2eb7f89afb2677c79352e073293ec92123780ad3385aa27e58483b9"
+  },
+  {
+    "file": "tests/data/models/v2/aren-transliteration-i8/target_vocabulary.txt",
+    "url": "https://raw.githubusercontent.com/OpenNMT/CTranslate2/d2922925f438c7056d6a746f409333a9b509ecee/tests/data/models/v2/aren-transliteration-i8/target_vocabulary.txt",
+    "sha256": "0bfd1b5e1b52842cff5df18b420df3ca674b51ee447bdd47c6aa907797d9cba4"
+  },
+  {
+    "file": "tests/data/models/v2/aren-transliteration/model.bin",
+    "url": "https://raw.githubusercontent.com/OpenNMT/CTranslate2/d2922925f438c7056d6a746f409333a9b509ecee/tests/data/models/v2/aren-transliteration/model.bin",
+    "sha256": "8870c0c32eb5dcce3f0a004cd5e13383d365d16d905a6f3c8d9732b98a30112d"
+  },
+  {
+    "file": "tests/data/models/v2/aren-transliteration/source_vocabulary.txt",
+    "url": "https://raw.githubusercontent.com/OpenNMT/CTranslate2/d2922925f438c7056d6a746f409333a9b509ecee/tests/data/models/v2/aren-transliteration/source_vocabulary.txt",
+    "sha256": "744aec49e2eb7f89afb2677c79352e073293ec92123780ad3385aa27e58483b9"
+  },
+  {
+    "file": "tests/data/models/v2/aren-transliteration/target_vocabulary.txt",
+    "url": "https://raw.githubusercontent.com/OpenNMT/CTranslate2/d2922925f438c7056d6a746f409333a9b509ecee/tests/data/models/v2/aren-transliteration/target_vocabulary.txt",
+    "sha256": "0bfd1b5e1b52842cff5df18b420df3ca674b51ee447bdd47c6aa907797d9cba4"
+  },
+  {
+    "file": "faster-whisper/faster_whisper/assets/silero_vad_v6.onnx",
+    "url": "https://raw.githubusercontent.com/SYSTRAN/faster-whisper/9fa78645d7913ff9d94d0907a2156526b19b4556/faster_whisper/assets/silero_vad_v6.onnx",
+    "sha256": "914fd98ac0a73d69ba1e70c9b1d66acb740eff90500dfde08b89a961b168a6a9"
+  },
+  {
+    "file": "faster-whisper/tests/data/hotwords.mp3",
+    "url": "https://raw.githubusercontent.com/SYSTRAN/faster-whisper/9fa78645d7913ff9d94d0907a2156526b19b4556/tests/data/hotwords.mp3",
+    "sha256": "6b22277eae04a054e47264e9e5b53d41f965b46a04055e643699f145c863eb58"
+  },
+  {
+    "file": "faster-whisper/tests/data/jfk.flac",
+    "url": "https://raw.githubusercontent.com/SYSTRAN/faster-whisper/9fa78645d7913ff9d94d0907a2156526b19b4556/tests/data/jfk.flac",
+    "sha256": "63a4b1e4c1dc655ac70961ffbf518acd249df237e5a0152faae9a4a836949715"
+  },
+  {
+    "file": "faster-whisper/tests/data/multilingual.mp3",
+    "url": "https://raw.githubusercontent.com/SYSTRAN/faster-whisper/9fa78645d7913ff9d94d0907a2156526b19b4556/tests/data/multilingual.mp3",
+    "sha256": "717fe3e42d425ed1c9fc55c424f32ac0cf82ba3c64d0fc4b2a09a441e059f865"
+  },
+  {
+    "file": "faster-whisper/tests/data/physicsworks.wav",
+    "url": "https://raw.githubusercontent.com/SYSTRAN/faster-whisper/9fa78645d7913ff9d94d0907a2156526b19b4556/tests/data/physicsworks.wav",
+    "sha256": "329d029898a53fcc1d79be9d38f23268704bd896c65928719e41593b1d9c5578"
+  },
+  {
+    "file": "faster-whisper/tests/data/stereo_diarization.wav",
+    "url": "https://raw.githubusercontent.com/SYSTRAN/faster-whisper/9fa78645d7913ff9d94d0907a2156526b19b4556/tests/data/stereo_diarization.wav",
+    "sha256": "e882e9639fbd6a03a32c01ac2e92977d350f7bc5351d6a5a39859d0e6f481341"
+  }
+]

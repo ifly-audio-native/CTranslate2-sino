@@ -1,0 +1,32 @@
+name: Source checks
+on:
+  push:
+    branches: [main, opensource/main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Validate scripts and manifests
+        run: |
+          set -euo pipefail
+          python -m compileall -q scripts
+          python scripts/run_platform_tests.py --help
+          python scripts/transcribe.py --help
+          python scripts/release/verify_assets.py --help
+          for f in scripts/build/*.sh scripts/release/*.sh; do bash -n "$f"; done
+          for f in scripts/build/*.json docs/input-hashes.json; do python -m json.tool "$f" >/dev/null; done
+          for target in mlu musa ascend; do python scripts/build/backend.py "$target" unused --prepare-only; done
+      - name: Check documentation and test inputs
+        run: python scripts/verify/docs.py

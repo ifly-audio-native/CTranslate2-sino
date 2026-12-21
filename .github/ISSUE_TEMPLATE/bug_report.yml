@@ -1,0 +1,90 @@
+name: Bug report
+description: Something fails or returns wrong output on a supported platform
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before filing, check the release notes for your platform.
+        Issues without the exact wheel filename and SHA256 cannot be reproduced and will be closed.
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - PPU (T-Head)
+        - MUSA (Moore Threads)
+        - MLU (Cambricon)
+        - NPU (Ascend)
+        - DCU (Hygon)
+        - CPU only
+    validations:
+      required: true
+
+  - type: input
+    id: hardware
+    attributes:
+      label: Accelerator model and count
+      placeholder: e.g. MLU590-M9, single card
+    validations:
+      required: true
+
+  - type: input
+    id: stack
+    attributes:
+      label: Driver, SDK and Python version
+      placeholder: e.g. CNDRV 3.5.3 / CNRT 7.5.0 / Python 3.10.12
+    validations:
+      required: true
+
+  - type: input
+    id: wheel
+    attributes:
+      label: CTranslate2 wheel filename and SHA256
+      placeholder: ctranslate2-4.9.3+mlu.1.0.0-cp310-cp310-linux_x86_64.whl / 5511bec3...
+    validations:
+      required: true
+
+  - type: input
+    id: frontend
+    attributes:
+      label: faster-whisper wheel filename and SHA256
+      placeholder: faster_whisper-1.2.1+sino.1.0.0-py3-none-any.whl / 643803b6...
+    validations:
+      required: true
+
+  - type: input
+    id: model
+    attributes:
+      label: Model and compute type
+      placeholder: e.g. large-v3, float16, beam_size=1, flash_attention=false
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproducer
+      description: Command or script, plus the exact audio/model inputs (public links or hashes).
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behaviour
+      description: Include whether the output was empty, truncated or repeated, and the exit code.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Remove credentials, private registry names and local paths.
+      render: text
+    validations:
+      required: false

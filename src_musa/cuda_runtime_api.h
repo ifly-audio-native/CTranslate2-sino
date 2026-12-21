@@ -1,0 +1,38 @@
+#pragma once
+#include <musa_runtime_api.h>
+#define cudaError musaError
+#define cudaError_t musaError_t
+#define cudaSuccess musaSuccess
+#define cudaErrorUnknown musaErrorUnknown
+#define cudaErrorInvalidValue musaErrorInvalidValue
+#define cudaErrorInvalidDevice musaErrorInvalidDevice
+#define cudaErrorInvalidDeviceFunction musaErrorInvalidDeviceFunction
+#define cudaGetErrorString musaGetErrorString
+#define cudaGetLastError musaGetLastError
+#define cudaGetDevice musaGetDevice
+#define cudaSetDevice musaSetDevice
+#define cudaGetDeviceCount musaGetDeviceCount
+#define cudaGetDeviceProperties musaGetDeviceProperties
+#define cudaDeviceGetAttribute musaDeviceGetAttribute
+#define cudaDeviceSynchronize musaDeviceSynchronize
+#define cudaStream_t musaStream_t
+#define cudaStreamSynchronize musaStreamSynchronize
+#define cudaStreamCreate musaStreamCreate
+#define cudaStreamDestroy musaStreamDestroy
+#define cudaMemcpyKind musaMemcpyKind
+#define cudaMemcpyHostToHost musaMemcpyHostToHost
+#define cudaMemcpyHostToDevice musaMemcpyHostToDevice
+#define cudaMemcpyDeviceToHost musaMemcpyDeviceToHost
+#define cudaMemcpyDeviceToDevice musaMemcpyDeviceToDevice
+#define cudaMemcpyAsync musaMemcpyAsync
+#define cudaMemcpy musaMemcpy
+#define cudaMalloc musaMalloc
+#define cudaFree musaFree
+#define cudaMallocAsync musaMallocAsync
+#define cudaFreeAsync musaFreeAsync
+#define cudaFuncAttributes musaFuncAttributes
+#define cudaFuncGetAttributes musaFuncGetAttributes
+#define cudaDevAttrComputeCapabilityMajor musaDevAttrComputeCapabilityMajor
+#define cudaDevAttrComputeCapabilityMinor musaDevAttrComputeCapabilityMinor
+#define cudaDevAttrMultiProcessorCount musaDevAttrMultiProcessorCount
+#define __shfl(var, src) __shfl_sync(0xffffffff, var, src)
