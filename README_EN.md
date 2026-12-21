@@ -99,17 +99,15 @@ The CLI writes the transcript to standard output. Use `--text-only` for the comb
 
 ## Test images and environments
 
-**Planned dependency image filenames** (upload pending)
-
-| Platform | Image archive |
+| Platform | Public image reference |
 |---|---|
-| Ascend 910B3 | `ct2-ascend-910b-py310_v1.0.0-arm64.tar` |
-| Hygon BW1000 | `ct2-hygon-bw1000-py310_v1.0.0-amd64.tar` |
-| Cambricon MLU590-M9 | `ct2-mlu-mlu590-py310_v1.0.0-amd64.tar` |
-| MTT S5000 | `ct2-mtt-s5000-py310_v1.0.0-amd64.tar` |
-| T-Head ZW810E | `ct2-t-head-zw810e-py310_v1.0.0-amd64.tar` |
+| Ascend 910B3 | `open-audio-native-registry.cn-beijing.cr.aliyuncs.com/hy_cnport/ct2-ascend-910b-py310:v1.0.0-arm64` |
+| Hygon BW1000 | `open-audio-native-registry.cn-beijing.cr.aliyuncs.com/hy_cnport/ct2-hygon-bw1000-py310:v1.0.0-amd64` |
+| Cambricon MLU590-M9 | `open-audio-native-registry.cn-beijing.cr.aliyuncs.com/hy_cnport/ct2-mlu-mlu590-py310:v1.0.0-amd64` |
+| Moore Threads S5000 | `open-audio-native-registry.cn-beijing.cr.aliyuncs.com/hy_cnport/ct2-mtt-s5000-py310:v1.0.0-amd64` |
+| T-Head ZW810E | `open-audio-native-registry.cn-beijing.cr.aliyuncs.com/hy_cnport/ct2-t-head-zw810e-py310:v1.0.0-amd64` |
 
-The table records the combinations used on hardware. Use the matching vendor SDK image or an equivalent environment. See the [container guide](docker/README.md) for dependencies, device access and offline builds.
+[Container tests and source builds](docker/README.md) · [Drivers and SDKs](docs/supported-platforms.md)
 
 | Platform and device | Architecture | Python | Driver | SDK or operator library |
 |---|---|---|---|---|
@@ -140,22 +138,6 @@ ctest --test-dir build-test --output-on-failure --no-tests=error
 | `env` | Package versions, device discovery and runtime loading | No |
 | `smoke` | Tiny transcription and JFK reference check | Yes |
 | `integration` | Device, precision, transcript and timestamps for each of seven models, including the tiny check | Yes |
-
-### Run in a container
-
-With the local dependency image, mount the release wheels and run tiny. This example uses the local Moore Threads image. See the [container guide](docker/README.md) for image tags, offline loading, registry pulls, device mappings and source builds. Prepare [the tiny model](docs/models.md) under `$HOME/models/tiny`.
-
-```bash
-set -e
-(
-export PLATFORM=musa CARD=0
-export CT2_IMAGE=ct2-mtt-s5000-py310:v1.0.0-rc.3-mate-amd64
-export WHEELS="$HOME/ct2-wheels" MODELS="$HOME/models"
-python3 scripts/build/fetch_assets.py --group jfk
-export JFK="$PWD/faster-whisper/tests/data/jfk.flac"
-bash docker/run.sh "$PLATFORM" smoke
-)
-```
 
 ### Run individual suites
 
