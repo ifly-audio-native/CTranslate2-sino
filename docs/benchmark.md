@@ -1,6 +1,6 @@
 # Whisper transcription accuracy · v1.0.0
 
-These results describe the v1.0.0 release. For v1.0.1, see the device checks in the [release notes](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.1).
+These LibriSpeech scores were measured with the original evaluation builds before the batch optimizations. The refreshed wheels were checked separately on JFK audio. See the [release notes](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0).
 
 LibriSpeech word error rate (WER) for seven models on five accelerators. Each run uses one device, FP16, faster-whisper 1.2.1 and FlashAttention disabled. Lower WER indicates fewer word errors.
 

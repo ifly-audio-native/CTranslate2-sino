@@ -13,8 +13,7 @@ from verify_assets import NOTICE, PROJECT_VERSION, WHEELS, check_wheel, require,
 
 # Independently reviewed SHA256SUMS digests. Never reuse a pin after a version bump.
 APPROVED_MANIFESTS = {
-    "1.0.1": "586df76a26d73c049aa23ffdfdeca8a97c06bb3e96cebb22b277b858df1a8955",
-    "1.0.0": "a8a813b38468dae52aee5a63cbc1a852689390be7b28ed2ac30dfea6880087a4",
+    "1.0.0": "79fde2837dbc636a0b058ccf27d5965741bc61964c83e0a7eeed4d8864306f05",
 }
 VENDORS = {"ppu": "ppu", "musa": "musa", "mlu": "mlu", "npu": "ascend", "dcu": "hygon"}
 

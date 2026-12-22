@@ -71,19 +71,19 @@
         "device": {"type": "string"},
         "visible_devices": {"const": 1},
         "backend": {"type": "string"},
-        "frontend": {"enum": ["1.2.1", "1.2.1+sino.1.0.1"]},
+        "frontend": {"enum": ["1.2.1", "1.2.1+sino.1.0.0"]},
         "python": {"type": "string", "minLength": 1}
       },
       "oneOf": [
-        {"properties": {"platform": {"const": "ppu"}, "device": {"const": "cuda"}, "backend": {"const": "4.9.3+ppu.1.0.1"}}},
-        {"properties": {"platform": {"const": "musa"}, "device": {"const": "cuda"}, "backend": {"const": "4.9.3+musa.1.0.1"}}},
+        {"properties": {"platform": {"const": "ppu"}, "device": {"const": "cuda"}, "backend": {"const": "4.9.3+ppu.1.0.0"}}},
+        {"properties": {"platform": {"const": "musa"}, "device": {"const": "cuda"}, "backend": {"const": "4.9.3+musa.1.0.0"}}},
         {"properties": {"platform": {"const": "dcu"}, "device": {"const": "cuda"}, "backend": {"const": "4.8.3+hygon.1.0.0"}}},
-        {"properties": {"platform": {"const": "mlu"}, "device": {"const": "mlu"}, "backend": {"const": "4.9.3+mlu.1.0.1"}}},
-        {"properties": {"platform": {"const": "npu"}, "device": {"const": "ascend"}, "backend": {"const": "4.9.3+ascend.1.0.1"}}},
+        {"properties": {"platform": {"const": "mlu"}, "device": {"const": "mlu"}, "backend": {"const": "4.9.3+mlu.1.0.0"}}},
+        {"properties": {"platform": {"const": "npu"}, "device": {"const": "ascend"}, "backend": {"const": "4.9.3+ascend.1.0.0"}}},
         {"properties": {"platform": {"const": "nvidia"}, "device": {"const": "cuda"}, "backend": {"const": "4.9.3"}}}
       ],
       "if": {"properties": {"platform": {"const": "nvidia"}}},
-      "else": {"properties": {"frontend": {"const": "1.2.1+sino.1.0.1"}}}
+      "else": {"properties": {"frontend": {"const": "1.2.1+sino.1.0.0"}}}
     },
     "result": {
       "type": "object",

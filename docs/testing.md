@@ -2,9 +2,9 @@
 
 [中文指南](guide_zh.md) · [English guide](guide.md) · [七模型准备](models.md) · [精度复现](benchmark.md)
 
-在当前主分支的仓库根目录执行。下面的下载与校验工具随主分支提供，适用于 [v1.0.1 发布包](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.1)。只下载 wheel 时可直接通过 Python API 推理。
+在当前主分支的仓库根目录执行。下面的下载与校验工具随主分支提供，适用于 [v1.0.0 发布包](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0)。只下载 wheel 时可直接通过 Python API 推理。
 
-Run these commands from the current main checkout. The additional tools work with the v1.0.1 wheels. Check out the v1.0.1 tag to reproduce this build.
+Run these commands from the current main checkout. The additional tools work with the v1.0.0 wheels. Check out the v1.0.0 tag to reproduce this build.
 
 ## 1. 准备资源 · Fetch fixtures
 
@@ -80,7 +80,7 @@ The final command runs without an accelerator, network or model files after inst
 
 ## 4. Whisper 批量推理对照 · Whisper batch checks
 
-本节适用于 v1.0.1 的源码与配套 wheel。海光沿用原厂后端，只应用统一前端的改动。前端与后端可分别回退，回退后继续指定同一加速设备。运行前按[各平台 FA 说明](flash-attention.md)选择注意力实现。
+本节适用于 v1.0.0 的源码与配套 wheel。海光沿用原厂后端，只应用统一前端的改动。前端与后端可分别回退，回退后继续指定同一加速设备。运行前按[各平台 FA 说明](flash-attention.md)选择注意力实现。
 
 These changes are enabled by default on matching builds and inputs. They do not enable Flash Attention by themselves. Set overrides before starting a fresh Python process for each run.
 

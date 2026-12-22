@@ -6,7 +6,7 @@ This repository contains the CTranslate2 backend at the root and a separately pa
 
 | Task | Guide |
 | --- | --- |
-| Download the matching pair and checksums | [v1.0.1 release](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.1) |
+| Download the matching pair and checksums | [v1.0.0 release](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0) |
 | Prepare fixtures and inspect reports | [Testing guide](testing.md) · [Model inputs](models.md) |
 | Choose a device and matching SDK | [Supported platforms](supported-platforms.md) |
 | Install one backend and the shared frontend | [Installation and examples](installation.md) |

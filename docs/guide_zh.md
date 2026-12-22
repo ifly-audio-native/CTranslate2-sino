@@ -8,7 +8,7 @@
 
 以下命令从源码根目录用 Bash 执行。使用 Linux、CPython 3.10 和一张可见设备卡。每个平台使用独立环境。按[安装表](installation.md)准备 SDK、驱动和对应的 Python 设备名。NVIDIA 使用下方的 CUDA 编译步骤。
 
-在 [v1.0.1 发布页](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.1) 下载附件。下面以 PPU 为例，假设已下载全部 13 个附件。只下载所选平台的文件时按[选择性校验步骤](installation.md#2-verify-and-install)操作。其他平台按表替换后端文件名。使用海光时保留配套声明文件并先执行 `export CT2_CUDA_ALLOW_FP16=1`。
+在 [v1.0.0 发布页](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0) 下载附件。下面以 PPU 为例，假设已下载全部 13 个附件。只下载所选平台的文件时按[选择性校验步骤](installation.md#2-verify-and-install)操作。其他平台按表替换后端文件名。使用海光时保留配套声明文件并先执行 `export CT2_CUDA_ALLOW_FP16=1`。
 
 ```bash
 set -e
@@ -21,8 +21,8 @@ python3.10 -m venv .venv
   cd "$WHEELS" || exit 1
   sha256sum -c SHA256SUMS
 )
-python -m pip install "$WHEELS/ctranslate2-4.9.3+ppu.1.0.1-cp310-cp310-linux_x86_64.whl" \
-  "$WHEELS/faster_whisper-1.2.1+sino.1.0.1-py3-none-any.whl"
+python -m pip install "$WHEELS/ctranslate2-4.9.3+ppu.1.0.0-cp310-cp310-linux_x86_64.whl" \
+  "$WHEELS/faster_whisper-1.2.1+sino.1.0.0-py3-none-any.whl"
 python -m pip check
 ```
 
@@ -52,7 +52,7 @@ export LD_LIBRARY_PATH="$CTRANSLATE2_ROOT/lib:$CUDAToolkit_ROOT/lib64:${LD_LIBRA
 unset CT2_LOCAL_VERSION
 python -m pip install --no-build-isolation ./python
 bash scripts/build/frontend.sh
-python -m pip install ./faster-whisper/dist/faster_whisper-1.2.1+sino.1.0.1-py3-none-any.whl
+python -m pip install ./faster-whisper/dist/faster_whisper-1.2.1+sino.1.0.0-py3-none-any.whl
 export PLATFORM=nvidia DEVICE=cuda CUDA_VISIBLE_DEVICES=0
 python scripts/run_platform_tests.py --platform "$PLATFORM" --suite env
 ```

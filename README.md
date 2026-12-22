@@ -1,6 +1,6 @@
 # CTranslate2-sino
 
-[English](README_EN.md) · [项目版本 1.0.1](VERSION) · [下载 v1.0.1](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.1) · [选包与安装](docs/installation.md) · [准备模型与音频](docs/guide_zh.md#2-准备模型与音频) · [精度与复现](docs/benchmark.md) · [FlashAttention](docs/flash-attention.md)
+[English](README_EN.md) · [项目版本 1.0.0](VERSION) · [下载 v1.0.0](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0) · [选包与安装](docs/installation.md) · [准备模型与音频](docs/guide_zh.md#2-准备模型与音频) · [精度与复现](docs/benchmark.md) · [FlashAttention](docs/flash-attention.md)
 
 使用同一个 Python 接口在六种加速卡上运行 Whisper 语音转写。仓库包含 [CTranslate2 4.9.3](https://github.com/OpenNMT/CTranslate2) 推理引擎和 [faster-whisper 1.2.1](https://github.com/SYSTRAN/faster-whisper) 前端。海光使用厂商提供的 CT2 4.8.3 后端。
 
@@ -16,16 +16,18 @@
 
 ## 支持平台
 
-**首次使用时，先在下表找到设备。** 五个国产平台从 [Release](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.1) 下载一个后端 wheel、共享前端 wheel 和 `SHA256SUMS`。海光还需保留配套的 `LICENSE-NOTICE.md`。NVIDIA A800 按[源码构建步骤](docs/guide_zh.md#nvidia-a800)安装。
+2026 年 12 月 22 日更新了 v1.0.0 的源码标签和安装包。此前已下载的用户请按[安装说明](docs/installation.md)重新下载并校验两个 wheel 及 `SHA256SUMS`。
+
+**首次使用时，先在下表找到设备。** 五个国产平台从 [Release](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0) 下载一个后端 wheel、共享前端 wheel 和 `SHA256SUMS`。海光还需保留配套的 `LICENSE-NOTICE.md`。NVIDIA A800 按[源码构建步骤](docs/guide_zh.md#nvidia-a800)安装。
 
 `--platform` 用于选择测试环境，`device` 是传给 Python 和转写命令的设备名。多种后端使用 `cuda`，安装时按平台选择 wheel。每个环境只安装一个后端。
 
 | 平台与设备 | --platform | device | CT2 版本与安装方式 | 注意力实现 |
 |---|---|---|---|---|
-| 平头哥 ZW810E | `ppu` | `cuda` | 4.9.3+ppu.1.0.1 (wheel) | FA2 |
-| 摩尔线程 S5000 | `musa` | `cuda` | 4.9.3+musa.1.0.1 (wheel) | MATE |
-| 寒武纪 MLU590-M9 | `mlu` | `mlu` | 4.9.3+mlu.1.0.1 (wheel) | CNNL |
-| 昇腾 910B3 | `npu` | `ascend` | 4.9.3+ascend.1.0.1 (wheel) | CANN |
+| 平头哥 ZW810E | `ppu` | `cuda` | 4.9.3+ppu.1.0.0 (wheel) | FA2 |
+| 摩尔线程 S5000 | `musa` | `cuda` | 4.9.3+musa.1.0.0 (wheel) | MATE |
+| 寒武纪 MLU590-M9 | `mlu` | `mlu` | 4.9.3+mlu.1.0.0 (wheel) | CNNL |
+| 昇腾 910B3 | `npu` | `ascend` | 4.9.3+ascend.1.0.0 (wheel) | CANN |
 | 海光 BW1000 | `dcu` | `cuda` | 4.8.3+hygon.1.0.0 (wheel) | 标准注意力，不支持 FA |
 | NVIDIA A800 | `nvidia` | `cuda` | 4.9.3 (源码构建) | FA2 |
 
@@ -37,7 +39,7 @@
 
 ## 安装
 
-仅通过 wheel 使用 Python API 时无需编译子模块。以下示例还会运行仓库内的测试脚本，因此先克隆当前主分支。需要与首次发行完全相同的源码时，另行检出 `v1.0.0`。
+仅通过 wheel 使用 Python API 时无需编译子模块。以下示例还会运行仓库内的测试脚本，因此先克隆当前主分支。如需固定到发行源码，请在新目录中检出 `v1.0.0`。
 
 ```bash
 git clone https://github.com/ifly-audio-native/CTranslate2-sino.git
@@ -170,7 +172,7 @@ python scripts/run_platform_tests.py --platform "$PLATFORM" --suite integration 
 
 #### LibriSpeech 词错误率对比（WER）
 
-五个国产平台的 WER 取自 [v1.0.0 验收报告](docs/benchmark.md#4-word-error-rate)，NVIDIA A800 基准取自 CTranslate2 4.9.3 全量复测。两个分卷均按单条音频转写，`beam_size=5`，关闭 FlashAttention。
+五个国产平台的 WER 取自 [批量优化前的验收报告](docs/benchmark.md#4-word-error-rate)，NVIDIA A800 基准取自 CTranslate2 4.9.3 全量复测。两个分卷均按单条音频转写，`beam_size=5`，关闭 FlashAttention。
 
 WER 越低越好。括号内为相对 A800 的变化，按表中保留三位小数的 WER 计算。公式为 `(平台 WER − A800 WER) / A800 WER × 100%`，负值表示该平台的 WER 更低。
 

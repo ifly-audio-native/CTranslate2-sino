@@ -1,6 +1,6 @@
 # CTranslate2-sino
 
-[简体中文](README.md) · [Project version 1.0.1](VERSION) · [Download v1.0.1](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.1) · [Choose and install wheels](docs/installation.md) · [Prepare inputs](docs/guide.md#2-prepare-the-model-and-recording) · [Accuracy and reproduction](docs/benchmark.md) · [FlashAttention](docs/flash-attention.md)
+[简体中文](README.md) · [Project version 1.0.0](VERSION) · [Download v1.0.0](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0) · [Choose and install wheels](docs/installation.md) · [Prepare inputs](docs/guide.md#2-prepare-the-model-and-recording) · [Accuracy and reproduction](docs/benchmark.md) · [FlashAttention](docs/flash-attention.md)
 
 Run Whisper transcription on six accelerator platforms with one Python API. This repository integrates [CTranslate2 4.9.3](https://github.com/OpenNMT/CTranslate2) and [faster-whisper 1.2.1](https://github.com/SYSTRAN/faster-whisper). Hygon uses its vendor's CT2 4.8.3 backend.
 
@@ -16,16 +16,18 @@ SYSTRAN, OpenNMT, Moore Threads and their respective contributors retain copyrig
 
 ## Supported platforms
 
-**Start by finding your device below.** For PPU, MUSA, MLU, Ascend or Hygon, download one backend wheel, the shared frontend wheel and `SHA256SUMS` from [Releases](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.1). Keep the separate `LICENSE-NOTICE.md` with Hygon's wheel. For NVIDIA A800, follow the [CUDA source build](docs/guide.md#nvidia-a800).
+The v1.0.0 tag and packages were refreshed on 2026-12-22. If you downloaded an earlier copy, [download and verify both wheels](docs/installation.md) with the current `SHA256SUMS`.
+
+**Start by finding your device below.** For PPU, MUSA, MLU, Ascend or Hygon, download one backend wheel, the shared frontend wheel and `SHA256SUMS` from [Releases](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0). Keep the separate `LICENSE-NOTICE.md` with Hygon's wheel. For NVIDIA A800, follow the [CUDA source build](docs/guide.md#nvidia-a800).
 
 Use `--platform` to select a test environment and `device` for the Python API and CLI. Several backends expose `cuda`. Choose the wheel by platform and install only one backend per environment.
 
 | Platform and device | --platform | device | CT2 version and distribution | Attention |
 |---|---|---|---|---|
-| T-Head ZW810E | `ppu` | `cuda` | 4.9.3+ppu.1.0.1 (wheel) | FA2 |
-| MTT S5000 | `musa` | `cuda` | 4.9.3+musa.1.0.1 (wheel) | MATE |
-| Cambricon MLU590-M9 | `mlu` | `mlu` | 4.9.3+mlu.1.0.1 (wheel) | CNNL |
-| Ascend 910B3 | `npu` | `ascend` | 4.9.3+ascend.1.0.1 (wheel) | CANN |
+| T-Head ZW810E | `ppu` | `cuda` | 4.9.3+ppu.1.0.0 (wheel) | FA2 |
+| MTT S5000 | `musa` | `cuda` | 4.9.3+musa.1.0.0 (wheel) | MATE |
+| Cambricon MLU590-M9 | `mlu` | `mlu` | 4.9.3+mlu.1.0.0 (wheel) | CNNL |
+| Ascend 910B3 | `npu` | `ascend` | 4.9.3+ascend.1.0.0 (wheel) | CANN |
 | Hygon BW1000 | `dcu` | `cuda` | 4.8.3+hygon.1.0.0 (wheel) | Standard attention, no FA |
 | NVIDIA A800 | `nvidia` | `cuda` | 4.9.3 (source build) | FA2 |
 
@@ -37,7 +39,7 @@ Use `device="mlu"` and `compute_type="float16"` on MLU590-M9. For CNNL fused att
 
 ## Installation
 
-The Python wheels work without compiling submodules. Clone the current main branch for the verification scripts below. To reproduce the exact first release, check out `v1.0.0` separately.
+The Python wheels work without compiling submodules. Clone the current main branch for the verification scripts below. For a fixed source snapshot, check out `v1.0.0` in a new directory.
 
 ```bash
 git clone https://github.com/ifly-audio-native/CTranslate2-sino.git
@@ -170,7 +172,7 @@ The seven models are `tiny`, `tiny.en`, `base.en`, `small`, `small.en`, `distil-
 
 #### LibriSpeech word error rate (WER)
 
-The five accelerator scores come from the [v1.0.0 release benchmark](docs/benchmark.md#4-word-error-rate). The NVIDIA A800 baseline comes from a separate CTranslate2 4.9.3 run. Both evaluations used the full splits, one utterance at a time, with `beam_size=5` and FlashAttention disabled.
+The five accelerator scores come from the [benchmark recorded before the batch optimizations](docs/benchmark.md#4-word-error-rate). The NVIDIA A800 baseline comes from a separate CTranslate2 4.9.3 run. Both evaluations used the full splits, one utterance at a time, with `beam_size=5` and FlashAttention disabled.
 
 Lower WER is better. The relative change in parentheses uses the WER values shown to three decimal places. It equals `(platform WER − A800 WER) / A800 WER × 100%`. A negative value means a lower WER than the A800 baseline.
 

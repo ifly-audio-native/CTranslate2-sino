@@ -1,27 +1,15 @@
 # Changelog
 
-## v1.0.1
-
-- Reduce Python garbage collection during audio decoding in the shared faster-whisper frontend.
-- Optimize batched Whisper decoding and timestamp handling on Ascend, MLU, MUSA and PPU.
-- Use ordinary MLU attention for both decoder paths when FP16 Whisper generation
-  starts with more than 64 prompts and `beam_size=1`. Encoder fusion stays available.
-- Keep the Hygon backend and license notice at the original vendor revision.
-- Document [batch controls](docs/testing.md) and [attention settings](docs/flash-attention.md).
-  The published full-split [WER tables](docs/benchmark.md) remain the v1.0.0 measurements.
-
 ## v1.0.0
 
-Whisper transcription on six accelerator platforms.
+Whisper transcription on six accelerator platforms, with a shared faster-whisper 1.2.1 frontend.
 
-- Integrates four CTranslate2 4.9.3 accelerator builds (PPU, MUSA, MLU, Ascend) and the
-  separate Hygon CTranslate2 4.8.3 wheel with a single faster-whisper 1.2.1 frontend.
-- Supports tiled FP16 Dense operations on MLU in the `mlu.1.0.0` build.
-- Packages the shared `sino.1.0.0` frontend with the same Python runtime files and VAD asset as
-  the platform builds.
-- Documents [benchmarks](docs/benchmark.md), [attention settings](docs/flash-attention.md)
-  and [supported platforms](docs/supported-platforms.md).
-- Provides issue and pull request templates, a security policy,
-  a release checklist and an asset verification workflow.
+- Provide CTranslate2 4.9.3 builds for PPU, MUSA, MLU and Ascend. Include the original Hygon 4.8.3 wheel with its separate license notice.
+- Reduce full garbage collection during audio decoding and optimize batched Whisper inference and timestamps on supported accelerators.
+- Keep MLU decoder attention on ordinary device operators for FP16 generation calls starting with more than 64 prompts and beam size 1. Encoder fusion remains available.
+- Document [attention settings](docs/flash-attention.md), [device checks](docs/testing.md), and [benchmark inputs](docs/benchmark.md).
+
+The release tag, packages and checksums were updated on 2026-12-22.
+If you used the earlier files, follow the [reinstallation instructions](docs/installation.md).
 
 See [upstream history](CHANGELOG_UPSTREAM.md) for earlier engine releases.

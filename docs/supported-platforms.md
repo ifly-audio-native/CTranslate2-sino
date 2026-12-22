@@ -28,10 +28,10 @@ See [dependency images](../docker/README.md) for public image references, SDK so
 
 | Platform | CT2 wheel | device |
 | --- | --- | --- |
-| PPU | `ctranslate2-4.9.3+ppu.1.0.1-cp310-cp310-linux_x86_64.whl` | `cuda` |
-| MUSA | `ctranslate2-4.9.3+musa.1.0.1-cp310-cp310-linux_x86_64.whl` | `cuda` |
-| MLU | `ctranslate2-4.9.3+mlu.1.0.1-cp310-cp310-linux_x86_64.whl` | `mlu` |
-| NPU | `ctranslate2-4.9.3+ascend.1.0.1-cp310-cp310-linux_aarch64.whl` | `ascend` |
+| PPU | `ctranslate2-4.9.3+ppu.1.0.0-cp310-cp310-linux_x86_64.whl` | `cuda` |
+| MUSA | `ctranslate2-4.9.3+musa.1.0.0-cp310-cp310-linux_x86_64.whl` | `cuda` |
+| MLU | `ctranslate2-4.9.3+mlu.1.0.0-cp310-cp310-linux_x86_64.whl` | `mlu` |
+| NPU | `ctranslate2-4.9.3+ascend.1.0.0-cp310-cp310-linux_aarch64.whl` | `ascend` |
 | DCU | `ctranslate2-4.8.3+hygon.1.0.0-cp310-cp310-linux_x86_64.whl` | `cuda` |
 
 PPU uses a CUDA-compatible stack. The MUSA port uses muBLAS with the cuda device interface. MLU uses CNRT and CNNL. The Ascend port uses AscendCL and ACLNN. DCU uses a separate vendor 4.8.3 HIP build with bundled OpenBLAS; FlashAttention is not supported on DCU. The other four backends are 4.9.3. Select the wheel by its filename.
