@@ -1,0 +1,102 @@
+name: Bug report
+description: Something fails or returns wrong output on a supported platform
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before filing, check the release notes for your platform.
+        For a source build, give the revision and build flags. For a release install, give wheel names and SHA256 values.
+        For security reports, follow [SECURITY.md](https://github.com/ifly-audio-native/CTranslate2-sino/blob/main/SECURITY.md) and keep sensitive details out of this form.
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - PPU (T-Head)
+        - MUSA (Moore Threads)
+        - MLU (Cambricon)
+        - NPU (Ascend)
+        - DCU (Hygon)
+        - NVIDIA (CUDA source build)
+        - CPU only
+        - Other / platform independent
+    validations:
+      required: true
+
+  - type: input
+    id: hardware
+    attributes:
+      label: Accelerator model and count
+      placeholder: e.g. MLU590-M9, single card
+    validations:
+      required: true
+
+  - type: input
+    id: stack
+    attributes:
+      label: Driver, SDK and Python version
+      placeholder: e.g. CNDRV 3.5.3 / CNRT 7.5.0 / Python 3.10.12
+    validations:
+      required: true
+
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Installation method
+      options:
+        - Release wheels
+        - Source build
+        - Mixed or other
+    validations:
+      required: true
+
+  - type: textarea
+    id: packages
+    attributes:
+      label: Backend and frontend provenance
+      description: |
+        For each wheel, include the exact filename and SHA256.
+        For each source build, include the Git commit, compiler, CMake options and CUDA or vendor SDK.
+        If the frontend is not involved, say so.
+      placeholder: |
+        Backend source commit, compiler and build flags
+        Frontend wheel filename and SHA256, or source revision
+    validations:
+      required: true
+
+  - type: input
+    id: model
+    attributes:
+      label: Model and compute type
+      placeholder: e.g. large-v3, float16, beam_size=1, flash_attention=false
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproducer
+      description: Command or script, plus the exact audio/model inputs (public links or hashes).
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behaviour
+      description: Include whether the output was empty, truncated or repeated, and the exit code.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Remove credentials, private registry names, user paths and transcript text. A sanitized summary is sufficient.
+      render: text
+    validations:
+      required: false

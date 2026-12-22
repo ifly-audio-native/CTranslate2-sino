@@ -1,0 +1,91 @@
+#pragma once
+
+#include <mma.h>
+
+namespace ctranslate2 {
+  namespace musa {
+    namespace {
+      namespace wm = mtmusa::wmma;
+
+      // MP31, one query per head. Use the same K order and FP32 tensor-core
+      // accumulation as the strided muBLAS operation. The 1500-row encoder
+      // cache has a fixed, vector-aligned stride. Decoder caches may be odd.
+      template <bool Scores, bool Cross>
+      __global__ void whisper_attention_gemv(const __half* query,
+                                            const __half* cache,
+                                            __half* output,
+                                            int length) {
+        const int time = Cross ? 1500 : length;
+        const int cols = Scores ? time : 64;
+        const int depth = Scores ? 64 : time;
+        const int head = blockIdx.y;
+        const int lane = threadIdx.x & 31;
+        const int first = (blockIdx.x * 4 + threadIdx.x / 32) * 8;
+        const int col = first + lane / 4;
+
+        // Four lanes cover a 16-element K tile. Replicate the query in A,
+        // then store just the first output row. Zero-pad the final tile.
+        wm::fragment<wm::matrix_a, 16, 8, 16, __half, wm::row_major> a;
+        wm::fragment<wm::matrix_b, 16, 8, 16, __half, wm::col_major> b;
+        wm::fragment<wm::accumulator, 16, 8, 16, float> acc;
+        #pragma unroll
+        for (int j = 0; j < 4; ++j)
+          acc.x[j] = 0.f;
+
+        #pragma unroll 8
+        for (int t = 0; t < depth; t += 16) {
+          const int k = t + (lane & 3) * 4;
+          uint2 q = {0, 0}, kv = {0, 0};
+          if (k < depth) {
+            if (Scores || Cross || depth % 4 == 0) {
+              q = *reinterpret_cast<const uint2*>(query + head * depth + k);
+            } else {
+              #pragma unroll
+              for (int j = 0; j < 4; ++j)
+                if (k + j < depth)
+                  reinterpret_cast<__half*>(&q)[j] = query[head * depth + k + j];
+            }
+            if constexpr (Scores) {
+              if (col < cols)
+                kv = *reinterpret_cast<const uint2*>(cache + (head * time + col) * 64 + k);
+            } else {
+              const auto* values = cache + (head * time + k) * 64 + col;
+              #pragma unroll
+              for (int j = 0; j < 4; ++j)
+                if (Cross || k + j < depth)
+                  reinterpret_cast<__half*>(&kv)[j] = values[j * 64];
+            }
+          }
+          reinterpret_cast<uint2*>(a.x)[0] = q;
+          reinterpret_cast<uint2*>(a.x)[1] = q;
+          reinterpret_cast<uint2*>(b.x)[0] = kv;
+          wm::mma_sync(acc, a, b, acc);
+        }
+        // Materialize every lane before selecting eight writers per warp.
+        // Predicating the MMA itself on these eight lanes is invalid on MP31.
+        __shared__ volatile float rows[128];
+        rows[threadIdx.x] = acc.x[0];
+        __syncthreads();
+        if (lane < 8 && first + lane < cols) {
+          const float result = rows[threadIdx.x];
+          output[head * cols + first + lane] = __float2half_rn(Scores ? result * 0.125f : result);
+        }
+      }
+
+      template <bool Scores>
+      void launch_whisper_attention(const float16_t* a, const float16_t* b, float16_t* c,
+                                    int heads, int length) {
+        const auto* query = reinterpret_cast<const __half*>(a);
+        const auto* cache = reinterpret_cast<const __half*>(b);
+        auto* output = reinterpret_cast<__half*>(c);
+        const dim3 grid(((Scores ? length : 64) + 31) / 32, heads);
+        auto stream = cuda::get_cuda_stream();
+        if (length == 1500)
+          whisper_attention_gemv<Scores, true><<<grid, 128, 0, stream>>>(query, cache, output, length);
+        else
+          whisper_attention_gemv<Scores, false><<<grid, 128, 0, stream>>>(query, cache, output, length);
+        CUDA_CHECK(musaGetLastError());
+      }
+    }
+  }
+}

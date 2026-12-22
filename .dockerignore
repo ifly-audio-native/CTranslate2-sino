@@ -1,0 +1,12 @@
+.git
+**/.git
+**/__pycache__
+**/*.whl
+**/*.tar.gz
+**/*.zip
+build*
+dist
+.venv
+tests/data
+faster-whisper/tests/data
+faster-whisper/faster_whisper/assets/*.onnx

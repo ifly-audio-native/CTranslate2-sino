@@ -1,0 +1,30 @@
+{
+  "third_party/cpu_features": {
+    "commit": "8a494eb1e158ec2050e5f699a504fbc9b896a43b",
+    "url": "https://github.com/google/cpu_features.git"
+  },
+  "third_party/cutlass": {
+    "commit": "bbe579a9e3beb6ea6626d9227ec32d0dae119a49",
+    "url": "https://github.com/NVIDIA/cutlass.git"
+  },
+  "third_party/cxxopts": {
+    "commit": "44380e5a44706ab7347f400698c703eb2a196202",
+    "url": "https://github.com/jarro2783/cxxopts.git"
+  },
+  "third_party/googletest": {
+    "commit": "f8d7d77c06936315286eb55f8de22cd23c188571",
+    "url": "https://github.com/google/googletest.git"
+  },
+  "third_party/ruy": {
+    "commit": "922de128296c181e812eba5a1038898e04b51253",
+    "url": "https://github.com/google/ruy.git"
+  },
+  "third_party/spdlog": {
+    "commit": "76fb40d95455f249bd70824ecfcae7a8f0930fa3",
+    "url": "https://github.com/gabime/spdlog.git"
+  },
+  "third_party/thrust": {
+    "commit": "b5fe509fd11a925f90d6495176707cc1184eed9d",
+    "url": "https://github.com/NVIDIA/cccl.git"
+  }
+}

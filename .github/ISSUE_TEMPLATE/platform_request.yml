@@ -1,0 +1,44 @@
+name: Platform support request
+description: Ask for a new accelerator, SDK version or architecture
+title: "[platform] "
+labels: ["platform"]
+body:
+  - type: input
+    id: target
+    attributes:
+      label: Target platform
+      placeholder: vendor, accelerator, architecture (x86_64 / aarch64)
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: Driver, SDK, runtime and Python versions
+      placeholder: exact versions you can test against
+    validations:
+      required: true
+
+  - type: input
+    id: access
+    attributes:
+      label: Test access
+      description: Describe available hardware or CI capacity. Do not include login details, private addresses or access links.
+    validations:
+      required: true
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Workload and motivation
+      description: Which models, batch sizes and latency targets matter to you?
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: acknowledgements
+    attributes:
+      label: Acknowledgement
+      options:
+        - label: I understand that a platform is only listed as supported after environment checks, kernel equivalence tests and a full-model integration run.
+          required: true

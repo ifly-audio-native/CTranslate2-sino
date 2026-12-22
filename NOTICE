@@ -1,0 +1,21 @@
+ctranslate2-sino
+Copyright (c) 2026 the iFLYTEK Audio Project Team
+
+ctranslate2-sino is a downstream integration of CTranslate2 and faster-whisper for
+domestic accelerator platforms, distributed under the MIT License.
+
+The LICENSE file at the repository root is retained verbatim from the ctranslate2-musa
+fork this project builds on. It carries the Moore Threads, SYSTRAN and OpenNMT MIT
+notices, which must be preserved, and it is not modified by this project. This NOTICE
+is where the project's own copyright and attribution are recorded.
+
+ctranslate2-sino integrates work from the following projects.
+
+- CTranslate2 4.9.3: https://github.com/OpenNMT/CTranslate2
+- faster-whisper 1.2.1: https://github.com/SYSTRAN/faster-whisper
+  See faster-whisper/LICENSE for SYSTRAN's MIT notice.
+- Silero VAD: https://github.com/snakers4/silero-vad
+  The frontend build uses the asset distributed with faster-whisper. See
+  licenses/silero-vad.txt for attribution and license terms.
+
+Submodules and external runtime libraries retain their respective licenses.

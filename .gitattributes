@@ -1,0 +1,8 @@
+# Normalize text files on commit; keep shell/C++ consistent across platforms.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.onnx binary
+*.so binary
+*.whl binary
