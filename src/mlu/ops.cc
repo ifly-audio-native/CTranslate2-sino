@@ -1,6 +1,7 @@
 // MLU operator implementations; unsupported optional features reject execution.
 #include "ctranslate2/ops/ops.h"
 #include "utils.h"
+#include "mlu/runtime.h"
 #include <limits>
 
 #ifdef CT2_MLU_TRITON_BIAS_RESIDUAL
@@ -481,6 +482,35 @@ namespace ctranslate2 {
         return;
       }
       const auto lens = lengths->to_vector<int32_t>();
+      // A two-token causal prompt has alternating valid widths 1 and 2.
+      // Compact the even and odd rows in separate batches. Use the same
+      // CNNL softmax for both widths and explicitly clear the masked column.
+      if (!_log && depth == 2 && rows >= 24 && rows % 2 == 0
+          && input.dtype() == DataType::FLOAT16 && mlu::whisper_batch_active()) {
+        bool alternating = true;
+        for (dim_t i = 0; i < rows; ++i) {
+          if (lens[i] != 1 + (i & 1)) {
+            alternating = false;
+            break;
+          }
+        }
+        if (alternating) {
+          const auto type = mlu::dtype<T>();
+          const dim_t count = rows / 2;
+          mlu::Buffer src(2 * count * sizeof(T)), dst(2 * count * sizeof(T));
+          for (dim_t i = 0; i < 2; ++i) {
+            const dim_t width = i + 1;
+            mlu::Tensor desc(type, {count, 1, width});
+            mlu::copy_rows(type, count, width, 4, width, input.data<T>() + i * 2, src.data());
+            CNNL_CHECK(cnnlSoftmaxForward(mlu::handle(), algorithm, CNNL_SOFTMAX_MODE_LOW_DIMENSION,
+                                          &alpha, desc, src.data(), &beta, desc, dst.data()));
+            mlu::copy_rows(type, count, width, width, 4, dst.data(), output.data<T>() + i * 2);
+          }
+          const T zero = T(0);
+          mlu::fill(type, output.data<T>() + 1, &zero, count, 4);
+          return;
+        }
+      }
       for (dim_t row = 0; row < rows;) {
         const dim_t width = std::max<dim_t>(0, std::min<dim_t>(depth, lens[row]));
         dim_t end = row + 1;

@@ -20,7 +20,7 @@ NVIDIA A800 · [CUDA 源码构建](../docs/guide.md#nvidia-a800) · [CUDA 13.0](
 
 ## 2. 单卡冒烟 · Smoke test
 
-在 Linux 宿主机的当前 main 根目录执行。下例使用已拉取的摩尔线程镜像。宿主机准备好设备驱动和容器运行时。先从 [v1.0.0](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0) 下载本平台的后端、共享前端和 `SHA256SUMS`，海光还需配套的独立许可声明。按[模型准备表](../docs/models.md)准备 `$MODELS/tiny`。NVIDIA 使用[自行编译的环境](../docs/guide_zh.md#nvidia-a800)，不挂载厂商 wheel。
+在 Linux 宿主机的当前 main 根目录执行。下例使用已拉取的摩尔线程镜像。宿主机准备好设备驱动和容器运行时。先从 [v1.0.1](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.1) 下载本平台的后端、共享前端和 `SHA256SUMS`，海光还需配套的独立许可声明。按[模型准备表](../docs/models.md)准备 `$MODELS/tiny`。NVIDIA 使用[自行编译的环境](../docs/guide_zh.md#nvidia-a800)，不挂载厂商 wheel。
 
 Run from the main checkout on the host. The example assumes the Moore Threads image is already available locally. Use absolute paths. The [launcher](run.sh) mounts the scripts, wheels and inputs read-only, disables networking, and installs the verified pair into a temporary directory. NVIDIA uses an image with its source build already installed. Select a free card and check its mapping before running.
 
@@ -103,12 +103,12 @@ bash scripts/build/frontend.sh
 ```bash
 set -euo pipefail
 export BASE="$CT2_IMAGE"
-BACKEND=ctranslate2-4.9.3+musa.1.0.0-cp310-cp310-linux_x86_64.whl
-FRONTEND=faster_whisper-1.2.1+sino.1.0.0-py3-none-any.whl
+BACKEND=ctranslate2-4.9.3+musa.1.0.1-cp310-cp310-linux_x86_64.whl
+FRONTEND=faster_whisper-1.2.1+sino.1.0.1-py3-none-any.whl
 python3 scripts/release/verify_pair.py musa "$WHEELS"
 context="$(mktemp -d)"
 cp "$WHEELS/$BACKEND" "$WHEELS/$FRONTEND" "$context/"
-docker build --network=none -t ct2-local:musa-v1.0.0 -f docker/Dockerfile \
+docker build --network=none -t ct2-local:musa-v1.0.1 -f docker/Dockerfile \
   --build-arg BASE="$BASE" --build-arg BACKEND="$BACKEND" \
   --build-arg BACKEND_SHA256="$(awk -v f="$BACKEND" '$2==f {print $1}' "$WHEELS/SHA256SUMS")" \
   --build-arg FRONTEND_SHA256="$(awk -v f="$FRONTEND" '$2==f {print $1}' "$WHEELS/SHA256SUMS")" \

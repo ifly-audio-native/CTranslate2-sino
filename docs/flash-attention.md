@@ -1,4 +1,4 @@
-# ctranslate2-sino v1.0.0 · FlashAttention 编译与使用
+# ctranslate2-sino v1.0.1 · FlashAttention 编译与使用
 
 适用范围为 Linux、CPython 3.10、单卡 FP16 Whisper。使用配套 wheel 时直接看第 2 节。自行编译时先按第 1 节选择后端。公开 benchmark 保持 FA 关闭。
 
@@ -6,10 +6,10 @@
 
 | 平台及后端包 | CMake 关键配置 | Python 设备 | 启用时的 flash_attention | 生效路径 |
 | --- | --- | --- | --- | --- |
-| PPU ZW810E · ppu.1.0.0 | WITH_CUDA=ON，WITH_CUDNN=ON，WITH_FLASH_ATTN=ON，CMAKE_CUDA_ARCHITECTURES=80 | cuda | True | PPU SDK 的 CUDA 兼容 FA2 |
-| MUSA S5000 · musa.1.0.0 | WITH_MUSA=ON，MUSA_ARCH=31，WITH_FLASH_ATTN=ON，指定 MUSA_MATE_TVM_FFI_ROOT | cuda | True | MATE 编码器自注意力 |
-| MLU590 · mlu.1.0.0 | WITH_MLU=ON，WITH_MLU_FUSED_ATTENTION=ON，WITH_FLASH_ATTN=OFF | mlu | False | 另设 CNNL 环境变量 |
-| 昇腾 910B3 · ascend.1.0.0 | WITH_ASCEND=ON，WITH_FLASH_ATTN=OFF，WITH_CUDNN=OFF，WITH_TENSOR_PARALLEL=OFF | ascend | False | 另设 CANN 环境变量 |
+| PPU ZW810E · ppu.1.0.1 | WITH_CUDA=ON，WITH_CUDNN=ON，WITH_FLASH_ATTN=ON，CMAKE_CUDA_ARCHITECTURES=80 | cuda | True | PPU SDK 的 CUDA 兼容 FA2 |
+| MUSA S5000 · musa.1.0.1 | WITH_MUSA=ON，MUSA_ARCH=31，WITH_FLASH_ATTN=ON，指定 MUSA_MATE_TVM_FFI_ROOT | cuda | True | MATE 编码器自注意力 |
+| MLU590 · mlu.1.0.1 | WITH_MLU=ON，WITH_MLU_FUSED_ATTENTION=ON，WITH_FLASH_ATTN=OFF | mlu | False | 另设 CNNL 环境变量 |
+| 昇腾 910B3 · ascend.1.0.1 | WITH_ASCEND=ON，WITH_FLASH_ATTN=OFF，WITH_CUDNN=OFF，WITH_TENSOR_PARALLEL=OFF | ascend | False | 另设 CANN 环境变量 |
 | NVIDIA A800 · 源码构建 | WITH_CUDA=ON，WITH_FLASH_ATTN=ON，WITH_CUDNN=OFF，CMAKE_CUDA_ARCHITECTURES=80 | cuda | True | CUDA FA2 |
 | 海光 BW1000 · hygon.1.0.0 | 厂商 CT2 4.8.3，不支持 FA | cuda | False | 标准注意力路径 |
 
@@ -17,7 +17,7 @@
 
 FA 能力由 CT2 原生库提供。前端 faster-whisper 1.2.1 使用同一份通用 wheel，无需按 FA 开关分别构建。编译进后端后，正常运行仍需按第 2 节启用。若此前的后端没有编入所需能力，应重新构建原生库、重新打包并安装对应 wheel。
 
-可先按[镜像说明](../docker/README.md)准备带工具链的依赖环境。从 ctranslate2-sino 源码根目录执行，先恢复子模块和厂商环境。每个平台使用独立、干净的构建目录。以下示例使用 v1.0.0 构建配置，路径按实际安装位置调整。各平台只执行对应的一组命令。
+可先按[镜像说明](../docker/README.md)准备带工具链的依赖环境。从 ctranslate2-sino 源码根目录执行，先恢复子模块和厂商环境。每个平台使用独立、干净的构建目录。以下示例使用 v1.0.1 构建配置，路径按实际安装位置调整。各平台只执行对应的一组命令。
 
 ### 平头哥 PPU
 
@@ -139,13 +139,22 @@ export LD_LIBRARY_PATH="/path/to/ct2-mate/tvm_ffi/lib:${LD_LIBRARY_PATH:-}"
 test -r "$CT2_MUSA_MATE_LAUNCHER" && test -r "$CT2_MUSA_MATE_KERNEL"
 ```
 
-**MLU**　前端传 False，后端由 CNNL 分派。仅开编码器时只设置第一条 CNNL 变量，保留其他变量未设置。CACHED_KV 选择符合条件的解码缓存实现。
+**MLU**　前端传 False，后端由 CNNL 分派。下面的设置允许编码器融合，并允许符合条件的解码使用缓存 KV。请在启动 Python 前设置。
 
 ```bash
 export DEVICE=mlu USE_FA=0
 export CT2_MLU_COMPARE_CNNL_ENCODER_FA=1
 export CT2_MLU_COMPARE_CNNL_DECODER_FA=1
 export CT2_MLU_COMPARE_CNNL_CACHED_KV=1
+```
+
+使用 v1.0.1 wheel 或配套源码时，MLU 上的 FP16 Whisper 在 `beam_size=1` 且单次 `generate` 初始输入超过 64 条时，自注意力和交叉注意力均走普通 MLU 解码，编码器 FA 保持可用。已结束的样本退出后，同一次解码仍沿用原选择。实际输入不超过 64 条时，沿用上面的 CNNL 开关。后续音频窗口会重新判断。其他 beam 设置保持原有行为。
+
+旧版 v1.0.0 wheel 不含这一自动选择逻辑。使用该 wheel 跑大批次，或希望所有批次只开编码器时，在上面的设置后执行以下命令。普通解码仍使用 MLU 和原有的 KV 缓存。
+
+```bash
+export CT2_MLU_COMPARE_CNNL_DECODER_FA=0
+export CT2_MLU_COMPARE_CNNL_CACHED_KV=0
 ```
 
 **昇腾**　前端传 False。encoder 只请求符合条件的编码器融合，all 还允许符合条件的单 token 增量解码。
@@ -202,7 +211,7 @@ PY
 | --- | --- |
 | PPU 和 NVIDIA A800 | 在平台分析工具中核对 flash_fwd 内核 |
 | MUSA | MATE launcher 与内核调用，检查文件路径及 libtvm_ffi.so 加载情况 |
-| MLU | mlu.1.0.0 的三类调用计数。新进程中关闭时应均为 0，开启时看对应路径是否大于 0 |
+| MLU | 计数依次为编码器、解码自注意力、解码交叉注意力。全关时三者均为 0。只开编码器时检查第一项是否增长。检查 v1.0.1 大批次时，比较每次 `generate` 前后的差值，避免混入预热和尾批。 |
 | 昇腾 | CANN 跟踪中的 aclnnPromptFlashAttentionV3 与 aclnnIncreFlashAttentionV4 |
 | 海光 | 确认普通注意力和 FP16 正常转写 |
 

@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "env.h"
+#include "mlu/runtime.h"
 #include "utils.h"
 
 namespace ctranslate2::mlu {
@@ -164,6 +165,12 @@ namespace ctranslate2::mlu {
     // A single query can attend to all of the valid prefix in CT2's linear cache.
     const bool self = decoder_enabled && !cached_cross_only && time == 1 && kv_length <= 512;
     if (!encoder && !cross && !self)
+      return false;
+
+    // Above the cached KV limit, generic single-query FA slows down Whisper
+    // on MLU590. Keep both decoder paths on ordinary MLU attention for the
+    // entire generate call, even after the number of live rows drops.
+    if (!encoder && whisper_greedy_batch_size() > cached_max_batch)
       return false;
 
     output.resize_as(queries);

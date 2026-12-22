@@ -7,6 +7,16 @@
 
 #include "ctranslate2/ops/ops.h"
 #include "dispatch.h"
+#include "whisper_batch.h"
+#ifdef CT2_WITH_MLU
+#  include "mlu/runtime.h"
+#endif
+#ifdef CT2_WITH_ASCEND
+#  include "ascend/runtime.h"
+#endif
+#ifdef CT2_WHISPER_ACCELERATOR
+#  include "ctranslate2/layers/whisper.h"
+#endif
 
 namespace ctranslate2 {
 
@@ -857,6 +867,16 @@ namespace ctranslate2 {
     StorageView attention_step_device(dtype, device);
 
     const dim_t max_step = get_max_step(max_length, return_prefix, prefix_ids);
+#ifdef CT2_WITH_MLU
+    // Keep the original survivor order on MLU. Each cross-attention gather
+    // can reuse the previous input, since the number of live rows only falls.
+    StorageView memory_scratch(dtype, device);
+    const bool reuse_memory = device == Device::MLU && dtype == DataType::FLOAT16
+      && mlu::whisper_batch_active()
+      && dynamic_cast<const layers::WhisperDecoder*>(&decoder)
+      && dynamic_cast<const BestSampler*>(&sampler)
+      && !_callback && !prefix_ids && !return_attention && !return_logits_vocab && !gather_attention;
+#endif
 
     for (dim_t step = 0; step < max_step; ++step) {
       convert_to_original_word_ids(decoder, sample_from);
@@ -977,12 +997,86 @@ namespace ctranslate2 {
 
       // Remove finished sentences from the execution.
       if (count_alive != cur_batch_size) {
+#ifdef CT2_WHISPER_ACCELERATOR
+        // Swap a surviving tail row into each hole. Unlike a stable left
+        // shift, every source is outside the kept prefix. Batch offsets and
+        // all the per-row state below use this same permutation.
+        bool compact = device == whisper_batch::device && whisper_batch::compact_kv()
+#ifdef CT2_WITH_ASCEND
+          && ascend::whisper_batch_enabled()
+#endif
+          && dynamic_cast<const layers::WhisperDecoder*>(&decoder)
+          && !_callback && !prefix_ids
+          && !return_attention && !return_logits_vocab && !gather_attention
+          && dynamic_cast<const BestSampler*>(&sampler)
+          && state.count("memory_keys_0") && state.count("memory_values_0");
+        if (compact) {
+          const auto& x = state.at("memory_keys_0");
+          compact = x.rank() == 4 && x.dim(2) == 1500 && x.dim(3) == 64
+            && x.dtype() == DataType::FLOAT16 && x.dim(0) == cur_batch_size;
+        }
+        if (compact) {
+          std::vector<int32_t> keep(count_alive, -1);
+          auto next = std::lower_bound(non_finished_index.begin(), non_finished_index.end(), count_alive);
+          for (auto it = non_finished_index.begin(); it != next; ++it) keep[*it] = *it;
+          for (auto& row : keep) {
+            if (row < 0) row = *next++;
+          }
+          non_finished_index.swap(keep);
+        }
+#endif
         batch_offset = index_vector(batch_offset, non_finished_index);
 
         StorageView alive({count_alive}, non_finished_index);
         if (alive_seq)
           gather(alive_seq, alive);
         gather(sample_from, alive);
+#ifdef CT2_WHISPER_ACCELERATOR
+        if (compact) {
+          const auto device_ids = alive.to(device);
+          for (auto& pair : state) {
+            auto& x = pair.second;
+            if (x.owns_data() && x.device() == device && x.rank() == 4
+                && x.dim(0) == cur_batch_size && x.dtype() == DataType::FLOAT16
+                && x.device_index() == device_ids.device_index()
+                && (pair.first.compare(0, 12, "memory_keys_") == 0 ||
+                    pair.first.compare(0, 14, "memory_values_") == 0 ||
+                    pair.first.compare(0, 10, "self_keys_") == 0 ||
+                    pair.first.compare(0, 12, "self_values_") == 0)) {
+              auto* buf = x.data<float16_t>();
+              const auto width = x.stride(0);
+              for (dim_t j = 0; j < count_alive; ++j) {
+                const auto src = non_finished_index[j];
+                if (src != j)
+                  primitives<whisper_batch::device>::copy(buf + src * width, buf + j * width, width);
+              }
+              x.resize(0, count_alive);
+            } else {
+              gather(x, device_ids);
+            }
+          }
+          continue;
+        }
+#endif
+#ifdef CT2_WITH_MLU
+        if (reuse_memory) {
+          const auto ids = alive.to(device);
+          for (auto& pair : state) {
+            auto& buf = pair.second;
+            if (buf.owns_data() && buf.device() == device && buf.device_index() == ids.device_index()
+                && buf.dtype() == dtype && buf.rank() == 4 && buf.dim(0) == cur_batch_size
+                && buf.dim(1) == 12 && buf.dim(2) == 1500 && buf.dim(3) == 64
+                && (pair.first.compare(0, 12, "memory_keys_") == 0
+                    || pair.first.compare(0, 14, "memory_values_") == 0)) {
+              gather(buf, ids, memory_scratch);
+              std::swap(buf, memory_scratch);
+            } else {
+              gather(buf, ids);
+            }
+          }
+          continue;
+        }
+#endif
         decoder.update_state(state, alive.to(device));
       }
     }

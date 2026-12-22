@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.0.1
+
+- Reduce Python garbage collection during audio decoding in the shared faster-whisper frontend.
+- Optimize batched Whisper decoding and timestamp handling on Ascend, MLU, MUSA and PPU.
+- Use ordinary MLU attention for both decoder paths when FP16 Whisper generation
+  starts with more than 64 prompts and `beam_size=1`. Encoder fusion stays available.
+- Keep the Hygon backend and license notice at the original vendor revision.
+- Document [batch controls](docs/testing.md) and [attention settings](docs/flash-attention.md).
+  The published full-split [WER tables](docs/benchmark.md) remain the v1.0.0 measurements.
+
 ## v1.0.0
 
 Whisper transcription on six accelerator platforms.

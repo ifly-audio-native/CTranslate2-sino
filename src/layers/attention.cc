@@ -13,6 +13,10 @@
 #include <stdexcept>
 
 #include "dispatch.h"
+#ifdef CT2_WITH_ASCEND
+#  include "ascend/tensor.h"
+#  include <aclnnop/aclnn_prompt_flash_attention_v3.h>
+#endif
 #include "cpu/parallel.h"
 
 #ifdef CT2_WITH_CUDA
@@ -584,6 +588,34 @@ namespace ctranslate2 {
 
       dim_t beam_size = 1;
       bool interleaved_beam_layout = false;
+#ifdef CT2_WITH_ASCEND
+      // Whisper encoder only. Keep projections in [batch, time, hidden]
+      // throughout attention instead of transposing packed QKV twice.
+      if (device == Device::ASCEND && ascend::whisper_batch_enabled()
+          && dtype == DataType::FLOAT16 && !cached_keys && !cached_values && !queries_padder && !values_padder
+          && !values_lengths && !attention && !position_bias && !_is_decoder
+          && _self_attention && !_tensor_parallel && !_rotary_embeddings && !_alibi
+          && !_relative_position_keys && !_relative_position_values
+          && !_relative_asymmetric_position_keys && !_relative_attention_bias
+          && !_q_norm && !_k_norm && !_v_norm && !_merge_time_and_head_dims
+          && _num_heads == _num_heads_kv && _d_head == 64
+          && _pre_norm && _layer_norm && fused_proj.rank() == 3
+          && fused_proj.dim(1) == 1500 && fused_proj.dim(2) == 3 * _d_model) {
+        ops::Split(2)(fused_proj, queries_proj, keys_proj, values_proj);
+        StorageView context(dtype,device);
+        context.resize_as(queries_proj);
+        ascend::Tensor qkv_q(queries_proj), k(keys_proj), v(values_proj), y(context);
+        char layout[] = "BSH";
+        ACLNN_RUN(aclnnPromptFlashAttentionV3,
+                  qkv_q, k, v, nullptr, nullptr, nullptr, nullptr,
+                  nullptr, nullptr, nullptr, nullptr, nullptr,
+                  _num_heads, _queries_scale, 1500, 1500, layout, _num_heads,
+                  0, 0, y);
+        _linear.back()(context, output, &queries);
+        return;
+      }
+#endif
+
 
       bool prefilling = (_sliding_window > 0 && values_lengths);
 

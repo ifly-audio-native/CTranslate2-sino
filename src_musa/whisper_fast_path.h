@@ -15,6 +15,19 @@ namespace ctranslate2::musa {
     bool _previous;
   };
 
+  // Restrict fused output conversion to the active Whisper worker.
+  class WhisperProjectionScope {
+  public:
+    explicit WhisperProjectionScope(bool enabled);
+    ~WhisperProjectionScope();
+    WhisperProjectionScope(const WhisperProjectionScope&) = delete;
+    WhisperProjectionScope& operator=(const WhisperProjectionScope&) = delete;
+
+  private:
+    bool _previous;
+  };
+
+  bool whisper_projections_enabled();
   bool whisper_exact_softmax_enabled();
   bool trace_whisper_fast_path();
 

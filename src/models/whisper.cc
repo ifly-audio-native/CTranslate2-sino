@@ -6,6 +6,25 @@
 
 #include "dispatch.h"
 #include "dtw.h"
+#include "whisper_batch.h"
+#ifdef CT2_MUSA_WHISPER_MP31
+#  include "whisper_fast_path.h"
+#endif
+#ifdef CT2_WITH_MLU
+#  include "mlu/utils.h"
+#  include "mlu/runtime.h"
+#endif
+#if defined(CT2_WITH_MUSA) || defined(CT2_WITH_PPU)
+namespace ctranslate2 {
+  void whisper_timestamp_flags(const float16_t*, int, int, int, int, int32_t*);
+}
+#endif
+#ifdef CT2_WITH_ASCEND
+#  include "ascend/tensor.h"
+#  include <aclnnop/aclnn_amax.h>
+#  include <aclnnop/aclnn_cast.h>
+#  include <aclnnop/aclnn_logsumexp.h>
+#endif
 
 #ifdef CT2_WITH_CUDA
 #  include "cuda/utils.h"
@@ -87,10 +106,65 @@ namespace ctranslate2 {
       const auto scoped_device_setter = _model->get_scoped_device_setter();
       const Device device = _model->device();
       const DataType dtype = _encoder->output_type();
-      features.move_to(device, dtype);
+#ifdef CT2_WITH_MLU
+      const mlu::WhisperBatchScope mlu_batch(
+        device == Device::MLU && dtype == DataType::FLOAT16 && whisper_batch::enabled()
+        && _encoder->output_size() == 768 && features.rank() == 3
+        && features.dim(0) >= 16 && features.dim(0) <= 128
+        && features.dim(1) == 80 && features.dim(2) == 3000);
+      if (mlu::whisper_batch_active() && features.device() == Device::CPU
+          && features.dtype() == DataType::FLOAT32) {
+        auto on_device = features.to(device);
+        features = on_device.to(dtype);
+      } else
+#endif
+#if defined(CT2_MUSA_WHISPER_MP31) || defined(CT2_WITH_PPU)
+      // Convert the batched FP32 mel spectrogram on the accelerator.
+      if (device == Device::CUDA && whisper_batch::enabled()
+          && features.device() == Device::CPU && features.dtype() == DataType::FLOAT32
+          && dtype == DataType::FLOAT16 && features.rank() == 3
+          && features.dim(0) >= 16 && features.dim(1) == 80 && features.dim(2) == 3000) {
+        auto on_device = features.to(device);
+        features = on_device.to(dtype);
+      } else
+#endif
+#ifdef CT2_WITH_ASCEND
+      // Transfer the contiguous mel features once. Keep the CPU conversion
+      // for other models, small inputs, and the non-experimental path.
+      if (device == Device::ASCEND && ascend::whisper_batch_enabled()
+          && features.device() == Device::CPU && features.dtype() == DataType::FLOAT32
+          && dtype == DataType::FLOAT16 && features.rank() == 3 && features.dim(0) >= 16) {
+        auto on_device = features.to(device);
+        features = on_device.to(dtype);
+      } else
+#endif
+      {
+        features.move_to(device, dtype);
+      }
 
       StorageView encoder_output(dtype, device);
+#ifdef CT2_MUSA_WHISPER_MP31
+      const musa::WhisperProjectionScope projections(
+        device == Device::CUDA && dtype == DataType::FLOAT16 && whisper_batch::enabled()
+        && _encoder->output_size() == 768 && features.rank() == 3
+        && features.dim(0) >= 16 && features.dim(0) <= 128);
+#endif
+#ifdef CT2_WITH_ASCEND
+      const bool pool_encoder = device == Device::ASCEND && ascend::whisper_batch_enabled()
+        && features.rank() == 3 && features.dim(0) >= 16;
+      if (pool_encoder) ascend::encoder_phase(true, _encoder->output_size());
+      try {
+        (*_encoder)(features, encoder_output);
+      } catch (...) {
+        if (pool_encoder) {
+          try { ascend::encoder_phase(false, 0); } catch (...) {}
+        }
+        throw;
+      }
+      if (pool_encoder) ascend::encoder_phase(false, 0);
+#else
       (*_encoder)(features, encoder_output);
+#endif
 
       if (to_cpu) {
         if (device != Device::CPU)
@@ -251,6 +325,20 @@ namespace ctranslate2 {
       layers::DecoderState state = _decoder->initial_state();
       state.emplace("memory", maybe_encode(std::move(features)));
 
+#ifdef CT2_MUSA_WHISPER_MP31
+      const musa::WhisperProjectionScope projections(
+        _decoder->device() == Device::CUDA && _decoder->output_type() == DataType::FLOAT16
+        && whisper_batch::enabled() && _encoder->output_size() == 768
+        && options.beam_size == 1 && prompts.size() >= 16 && prompts.size() <= 128);
+#endif
+#ifdef CT2_WITH_MLU
+      const bool mlu_greedy = _decoder->device() == Device::MLU
+        && _decoder->output_type() == DataType::FLOAT16 && options.beam_size == 1;
+      const mlu::WhisperBatchScope mlu_batch(
+        mlu_greedy && whisper_batch::enabled() && _encoder->output_size() == 768
+        && prompts.size() >= 16 && prompts.size() <= 128,
+        mlu_greedy ? prompts.size() : 0);
+#endif
       _decoder->update_output_layer(_model->preferred_size_multiple());
 
       const bool sot_is_start_token = (sot_index == prompt_length - 1);
@@ -836,6 +924,94 @@ namespace ctranslate2 {
           StorageView log_probs(logits.dtype(), logits.device());
           ops::LogSoftMax()(logits, log_probs);
 
+#ifdef CT2_WITH_ASCEND
+          if (log_probs.device() == Device::ASCEND && ascend::whisper_batch_enabled()
+              && whisper_batch::reduce_timestamps()
+              && log_probs.dtype() == DataType::FLOAT16
+              && log_probs.rank() == 2 && batch_size > 1 && _timestamp_begin_id > 0
+              && _timestamp_begin_id <= _timestamp_end_id
+              && _timestamp_end_id < static_cast<size_t>(log_probs.dim(1))) {
+            using ascend::Tensor;
+            const dim_t first = _timestamp_begin_id;
+            const dim_t nt = _timestamp_end_id - _timestamp_begin_id + 1;
+            // Preserve the original FP16 maximum and FP32 logsumexp.
+            StorageView mx({batch_size},DataType::FLOAT16,Device::ASCEND);
+            StorageView lse({batch_size},DataType::FLOAT32,Device::ASCEND);
+            StorageView tv({batch_size,nt},DataType::FLOAT32,Device::ASCEND);
+            Tensor words(log_probs.buffer(),log_probs.dtype(),{batch_size,first},{log_probs.dim(1),1});
+            Tensor ts(log_probs.data<float16_t>() + first,log_probs.dtype(),
+                      {batch_size,nt},{log_probs.dim(1),1});
+            Tensor m(mx), fp32(tv), sum(lse);
+            ascend::IntArray axes({1});
+            ACLNN_RUN(aclnnAmax,words,axes,false,m);
+            ACLNN_RUN(aclnnCast,ts,ACL_FLOAT,fp32);
+            ACLNN_RUN(aclnnLogSumExp,fp32,axes,false,sum);
+            auto max_host = mx.to(Device::CPU);
+            auto sum_host = lse.to(Device::CPU);
+            for (auto i : check_timestamps_prob_for_batch) {
+              if (sum_host.data<float>()[i] > float(max_host.data<float16_t>()[i]))
+                disable_tokens.add_range(i, 0, _timestamp_begin_id);
+            }
+            return;
+          }
+#endif
+#if defined(CT2_WITH_MLU)
+          if (whisper_batch::reduce_timestamps() && log_probs.device() == Device::MLU
+              && log_probs.dtype() == DataType::FLOAT16 && log_probs.rank() == 2
+              && batch_size > 1 && _timestamp_begin_id > 0
+              && _timestamp_begin_id <= _timestamp_end_id
+              && _timestamp_end_id < static_cast<size_t>(log_probs.dim(1))) {
+            const dim_t first = _timestamp_begin_id;
+            const dim_t nt = _timestamp_end_id - _timestamp_begin_id + 1;
+            const auto fp16 = DataType::FLOAT16;
+            const auto dev = Device::MLU;
+            const auto type = CNNL_DTYPE_HALF;
+            const auto* src = log_probs.data<float16_t>();
+            StorageView words({batch_size, first}, fp16, dev);
+            StorageView ts({batch_size, nt}, fp16, dev);
+            StorageView shifted({batch_size, nt}, fp16, dev);
+            StorageView tx_max({batch_size, 1}, fp16, dev);
+            StorageView ts_max({batch_size, 1}, fp16, dev);
+            StorageView sums({batch_size, 1}, fp16, dev);
+            mlu::copy_rows(type, batch_size, first, log_probs.dim(1), first, src, words.buffer());
+            mlu::copy_rows(type, batch_size, nt, log_probs.dim(1), nt, src + first, ts.buffer());
+            mlu::reduce(type, words.buffer(), words.shape(), tx_max.buffer(), tx_max.shape(),
+                        {1}, CNNL_REDUCE_MAX);
+            mlu::reduce(type, ts.buffer(), ts.shape(), ts_max.buffer(), ts_max.shape(),
+                        {1}, CNNL_REDUCE_MAX);
+            mlu::binary(type, CNNL_OP_TENSOR_SUB, ts.buffer(), ts.shape(), ts_max.buffer(),
+                        ts_max.shape(), shifted.buffer(), ts.shape());
+            primitives<Device::MLU>::exp(shifted.data<float16_t>(), shifted.data<float16_t>(), shifted.size());
+            mlu::reduce(type, shifted.buffer(), shifted.shape(), sums.buffer(), sums.shape(),
+                        {1}, CNNL_REDUCE_ADD);
+            const auto text_host = tx_max.to(Device::CPU);
+            const auto ts_host = ts_max.to(Device::CPU);
+            const auto sums_host = sums.to(Device::CPU);
+            for (const auto i : check_timestamps_prob_for_batch) {
+              const float score = std::log(float(sums_host.data<float16_t>()[i]))
+                                + float(ts_host.data<float16_t>()[i]);
+              if (score > float(text_host.data<float16_t>()[i]))
+                disable_tokens.add_range(i, 0, _timestamp_begin_id);
+            }
+            return;
+          }
+#elif defined(CT2_WITH_MUSA) || defined(CT2_WITH_PPU)
+          if (whisper_batch::reduce_timestamps() && log_probs.device() == Device::CUDA
+              && log_probs.dtype() == DataType::FLOAT16 && log_probs.rank() == 2
+              && batch_size > 1 && batch_size <= 65535 && _timestamp_begin_id > 0
+              && _timestamp_begin_id <= _timestamp_end_id && log_probs.dim(1) < INT32_MAX
+              && _timestamp_end_id < static_cast<size_t>(log_probs.dim(1))) {
+            StorageView flags({batch_size}, DataType::INT32, Device::CUDA);
+            whisper_timestamp_flags(log_probs.data<float16_t>(), int(batch_size), int(log_probs.dim(1)),
+                                    int(_timestamp_begin_id), int(_timestamp_end_id), flags.data<int32_t>());
+            const auto result = flags.to(Device::CPU);
+            for (const auto i : check_timestamps_prob_for_batch) {
+              if (result.data<int32_t>()[i])
+                disable_tokens.add_range(i, 0, _timestamp_begin_id);
+            }
+            return;
+          }
+#endif
           for (const dim_t batch_id : check_timestamps_prob_for_batch) {
             bool sample_timestamp = false;
 

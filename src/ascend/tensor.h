@@ -77,6 +77,6 @@ namespace ctranslate2 { namespace ascend {
   uint64_t workspace_size = 0; \
   aclOpExecutor* executor = nullptr; \
   ASCEND_CHECK(NAME##GetWorkspaceSize(__VA_ARGS__, &workspace_size, &executor)); \
-  ASCEND_CHECK(NAME(::ctranslate2::ascend::workspace(workspace_size), workspace_size, \
+  ASCEND_CHECK(NAME(::ctranslate2::ascend::workspace(workspace_size, execution_stream), workspace_size, \
                     executor, execution_stream)); \
 } while (false)

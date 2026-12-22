@@ -1,15 +1,17 @@
-# Installation · ctranslate2-sino v1.0.0
+# Installation · ctranslate2-sino v1.0.1
 
-Download assets from [v1.0.0](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0). The filenames below are case-sensitive. For the scripts, clone [the repository](https://github.com/ifly-audio-native/CTranslate2-sino) and run them from its root. The [model guide](models.md) covers test inputs.
+Download assets from [v1.0.1](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.1). The filenames below are case-sensitive. For the scripts, clone [the repository](https://github.com/ifly-audio-native/CTranslate2-sino) and run them from its root. The [model guide](models.md) covers test inputs.
 
-Choose **one** backend for the machine and the shared frontend `faster_whisper-1.2.1+sino.1.0.0-py3-none-any.whl`. All accelerator wheels install the same ctranslate2 distribution. Use a fresh environment per platform and explicit filenames; the Python tag does not select the hardware. Obtain SDKs and drivers from their vendors. These files contain no driver or SDK installer.
+The Hygon vendor package and its license notice retain the original `hygon.1.0.0` version. Use them with the v1.0.1 frontend.
+
+Choose **one** backend for the machine and the shared frontend `faster_whisper-1.2.1+sino.1.0.1-py3-none-any.whl`. All accelerator wheels install the same ctranslate2 distribution. Use a fresh environment per platform and explicit filenames; the Python tag does not select the hardware. Obtain SDKs and drivers from their vendors. These files contain no driver or SDK installer.
 
 | Platform | CT2 wheel | device |
 | --- | --- | --- |
-| PPU | `ctranslate2-4.9.3+ppu.1.0.0-cp310-cp310-linux_x86_64.whl` | `cuda` |
-| MUSA | `ctranslate2-4.9.3+musa.1.0.0-cp310-cp310-linux_x86_64.whl` | `cuda` |
-| MLU | `ctranslate2-4.9.3+mlu.1.0.0-cp310-cp310-linux_x86_64.whl` | `mlu` |
-| NPU | `ctranslate2-4.9.3+ascend.1.0.0-cp310-cp310-linux_aarch64.whl` | `ascend` |
+| PPU | `ctranslate2-4.9.3+ppu.1.0.1-cp310-cp310-linux_x86_64.whl` | `cuda` |
+| MUSA | `ctranslate2-4.9.3+musa.1.0.1-cp310-cp310-linux_x86_64.whl` | `cuda` |
+| MLU | `ctranslate2-4.9.3+mlu.1.0.1-cp310-cp310-linux_x86_64.whl` | `mlu` |
+| NPU | `ctranslate2-4.9.3+ascend.1.0.1-cp310-cp310-linux_aarch64.whl` | `ascend` |
 | DCU | `ctranslate2-4.8.3+hygon.1.0.0-cp310-cp310-linux_x86_64.whl` | `cuda` |
 
 | Platform | Accelerator | OS / CPU | Python | Driver | SDK |
@@ -34,13 +36,13 @@ Make just one accelerator visible via its vendor runtime. Activate the SDK envir
 
 ## 2. Verify and install
 
-From the current main checkout, use the offline checker below before installing a selective download. It pins the v1.0.0 manifest digest and checks both wheel archives and the Hygon notice when applicable. Use a single platform key from `ppu`, `musa`, `mlu`, `npu`, `dcu`.
+From the current main checkout, use the offline checker below before installing a selective download. It pins the v1.0.1 manifest digest and checks both wheel archives and the Hygon notice when applicable. Use a single platform key from `ppu`, `musa`, `mlu`, `npu`, `dcu`.
 
 ```bash
 python3.10 scripts/release/verify_pair.py ppu "$HOME/ct2-wheels"
 ```
 
-The original release tag supports the shell procedure below. Prefer a trusted copy of the manifest. The v1.0.0 SHA256SUMS digest is `a8a813b38468dae52aee5a63cbc1a852689390be7b28ed2ac30dfea6880087a4`.
+For a manual check, obtain the SHA256SUMS digest from the v1.0.1 release description and verify the manifest before checking the individual files.
 
 The example is for PPU. Replace BACKEND and DEVICE with the exact table entries. With a complete download run `sha256sum -c SHA256SUMS`. A selective download can use the loop below. Use a trusted copy of the checksum file. Hygon users also need the matching LICENSE-NOTICE.md.
 
@@ -49,8 +51,8 @@ set -e
 # From the directory containing the downloaded assets
 python3.10 -m venv .venv
 . .venv/bin/activate
-BACKEND=ctranslate2-4.9.3+ppu.1.0.0-cp310-cp310-linux_x86_64.whl
-FRONTEND=faster_whisper-1.2.1+sino.1.0.0-py3-none-any.whl
+BACKEND=ctranslate2-4.9.3+ppu.1.0.1-cp310-cp310-linux_x86_64.whl
+FRONTEND=faster_whisper-1.2.1+sino.1.0.1-py3-none-any.whl
 export DEVICE=cuda
 # For a selective download, verify both filenames and require both matches.
 set -- "$BACKEND" "$FRONTEND"

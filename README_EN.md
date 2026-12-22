@@ -1,6 +1,6 @@
 # CTranslate2-sino
 
-[简体中文](README.md) · [Project version 1.0.0](VERSION) · [Download v1.0.0](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0) · [Choose and install wheels](docs/installation.md) · [Prepare inputs](docs/guide.md#2-prepare-the-model-and-recording) · [Accuracy and reproduction](docs/benchmark.md) · [FlashAttention](docs/flash-attention.md)
+[简体中文](README.md) · [Project version 1.0.1](VERSION) · [Download v1.0.1](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.1) · [Choose and install wheels](docs/installation.md) · [Prepare inputs](docs/guide.md#2-prepare-the-model-and-recording) · [Accuracy and reproduction](docs/benchmark.md) · [FlashAttention](docs/flash-attention.md)
 
 Run Whisper transcription on six accelerator platforms with one Python API. This repository integrates [CTranslate2 4.9.3](https://github.com/OpenNMT/CTranslate2) and [faster-whisper 1.2.1](https://github.com/SYSTRAN/faster-whisper). Hygon uses its vendor's CT2 4.8.3 backend.
 
@@ -16,16 +16,16 @@ SYSTRAN, OpenNMT, Moore Threads and their respective contributors retain copyrig
 
 ## Supported platforms
 
-**Start by finding your device below.** For PPU, MUSA, MLU, Ascend or Hygon, download one backend wheel, the shared frontend wheel and `SHA256SUMS` from [Releases](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0). Keep the separate `LICENSE-NOTICE.md` with Hygon's wheel. For NVIDIA A800, follow the [CUDA source build](docs/guide.md#nvidia-a800).
+**Start by finding your device below.** For PPU, MUSA, MLU, Ascend or Hygon, download one backend wheel, the shared frontend wheel and `SHA256SUMS` from [Releases](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.1). Keep the separate `LICENSE-NOTICE.md` with Hygon's wheel. For NVIDIA A800, follow the [CUDA source build](docs/guide.md#nvidia-a800).
 
 Use `--platform` to select a test environment and `device` for the Python API and CLI. Several backends expose `cuda`. Choose the wheel by platform and install only one backend per environment.
 
 | Platform and device | --platform | device | CT2 version and distribution | Attention |
 |---|---|---|---|---|
-| T-Head ZW810E | `ppu` | `cuda` | 4.9.3+ppu.1.0.0 (wheel) | FA2 |
-| MTT S5000 | `musa` | `cuda` | 4.9.3+musa.1.0.0 (wheel) | MATE |
-| Cambricon MLU590-M9 | `mlu` | `mlu` | 4.9.3+mlu.1.0.0 (wheel) | CNNL |
-| Ascend 910B3 | `npu` | `ascend` | 4.9.3+ascend.1.0.0 (wheel) | CANN |
+| T-Head ZW810E | `ppu` | `cuda` | 4.9.3+ppu.1.0.1 (wheel) | FA2 |
+| MTT S5000 | `musa` | `cuda` | 4.9.3+musa.1.0.1 (wheel) | MATE |
+| Cambricon MLU590-M9 | `mlu` | `mlu` | 4.9.3+mlu.1.0.1 (wheel) | CNNL |
+| Ascend 910B3 | `npu` | `ascend` | 4.9.3+ascend.1.0.1 (wheel) | CANN |
 | Hygon BW1000 | `dcu` | `cuda` | 4.8.3+hygon.1.0.0 (wheel) | Standard attention, no FA |
 | NVIDIA A800 | `nvidia` | `cuda` | 4.9.3 (source build) | FA2 |
 

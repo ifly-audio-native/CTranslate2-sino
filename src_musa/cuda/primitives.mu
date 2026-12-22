@@ -38,6 +38,10 @@
 #include <thrust/device_ptr.h>
 
 #include "cuda/helpers.h"
+#ifdef CT2_MUSA_WHISPER_MP31
+#  include "whisper_fast_path.h"
+#  include "whisper_attention_gemv.muh"
+#endif
 #include "type_dispatch.h"
 
 namespace ctranslate2 {
@@ -680,21 +684,37 @@ namespace ctranslate2 {
     return true;
   }
 
-  namespace ops {
-    template<>
-    bool Gemm::try_compute_with_epilogue<Device::CUDA>(const StorageView& a,
-                                                        const StorageView& b,
-                                                        StorageView& c,
-                                                        const StorageView* a_shift_compensation,
-                                                        const StorageView* bias,
-                                                        const StorageView* residual) const {
-      if (a_shift_compensation || _a_is_packed || _b_is_packed || !bias
-          || (_activation_type && *_activation_type != ActivationType::GELU))
-        return false;
-      return gemv_fused_bias(_trans_a, _trans_b, _alpha, _beta,
-                             a, b, c, *bias, residual, _activation_type != nullptr);
+
+#ifdef CT2_MUSA_WHISPER_MP31
+  // Each thread consumes a float4 and preserves the FP16 rounding after
+  // GEMM and after adding the bias. The residual may alias the output.
+  struct WhisperGelu {
+    __device__ __half operator()(const __half& bias, const float& value) const {
+      const __half rounded = __float2half_rn(value);
+      const __half sum = cuda::plus<__half>()(bias, rounded);
+      return cuda::gelu_func<__half>()(sum);
+    }
+  };
+
+  template<bool Residual>
+  __global__ void whisper_projection_epilogue(const float* in, const __half* bias,
+                                             const __half* residual, __half* out,
+                                             int count, int width) {
+    const int i = (blockIdx.x * blockDim.x + threadIdx.x) * 4;
+    if (i >= count)
+      return;
+    const float4 x = reinterpret_cast<const float4*>(in)[i / 4];
+    const float values[4] = {x.x, x.y, x.z, x.w};
+    const int col = i % width;
+    #pragma unroll
+    for (int j = 0; j < 4; ++j) {
+      __half value = bias[col + j] + __float2half(values[j]);
+      if (Residual)
+        value = value + residual[i + j];
+      out[i + j] = value;
     }
   }
+#endif
 
   // FP16 storage, FP32 accumulation. CT2 uses row-major storage; MUBLAS
   // sees swapped operands and dimensions. Only non-overlapping output batches
@@ -723,7 +743,9 @@ namespace ctranslate2 {
                                dim_t m, dim_t n, dim_t k, float alpha,
                                const float16_t* a, dim_t lda, dim_t sa,
                                const float16_t* b, dim_t ldb, dim_t sb,
-                               float beta, float16_t* c, dim_t ldc, dim_t sc, dim_t batch) {
+                               float beta, float16_t* c, dim_t ldc, dim_t sc, dim_t batch,
+                               const float16_t* bias = nullptr, const float16_t* residual = nullptr,
+                               bool gelu = false) {
     const dim_t cspan = (m - 1) * ldc + n;
     const dim_t count = (batch - 1) * sc + cspan;
     // Keep one temporary FP32 output buffer per CT2 worker thread. StorageView's
@@ -777,6 +799,27 @@ namespace ctranslate2 {
           n,m,k,&alpha,b,MUSA_R_16F,ldb,a,MUSA_R_16F,lda,&beta,out,MUSA_R_32F,ldc,CUBLAS_COMPUTE_32F,CUBLAS_GEMM_DEFAULT);
     if (trace) { std::fprintf(stderr,"FP32_C_RETURN seq=%llu status=%d\n",seq,(int)gemm_status);std::fflush(stderr); }
     CUBLAS_CHECK(gemm_status);
+#ifdef CT2_MUSA_WHISPER_MP31
+    if (bias && gelu) {
+      cuda::binary_transform(bias, out, c, count, WhisperGelu(),
+                             cuda::repeat_vec_block<cuda::index_t>(1, n));
+      return;
+    }
+    if (bias) {
+      const int blocks = (count + 1023) / 1024;
+      const auto* add = reinterpret_cast<const __half*>(bias);
+      auto* dst = reinterpret_cast<__half*>(c);
+      const auto stream = cuda::get_cuda_stream();
+      if (residual) {
+        const auto* skip = reinterpret_cast<const __half*>(residual);
+        whisper_projection_epilogue<true><<<blocks, 256, 0, stream>>>(out, add, skip, dst, count, n);
+      } else {
+        whisper_projection_epilogue<false><<<blocks, 256, 0, stream>>>(out, add, nullptr, dst, count, n);
+      }
+      CUDA_CHECK(musaGetLastError());
+      return;
+    }
+#endif
     if (ldc == n && sc == m * n) {
       primitives<Device::CUDA>::convert(out, c, count);
     } else {
@@ -787,6 +830,55 @@ namespace ctranslate2 {
       }
     }
     // StorageView's allocator records stream completion before cross-stream reuse.
+  }
+
+  namespace ops {
+    template<>
+    bool Gemm::try_compute_with_epilogue<Device::CUDA>(const StorageView& a,
+                                                        const StorageView& b,
+                                                        StorageView& c,
+                                                        const StorageView* a_shift_compensation,
+                                                        const StorageView* bias,
+                                                        const StorageView* residual) const {
+      if (a_shift_compensation || _a_is_packed || _b_is_packed || !bias
+          || (_activation_type && *_activation_type != ActivationType::GELU))
+        return false;
+#ifdef CT2_MUSA_WHISPER_MP31
+      const auto same_device = [](const StorageView& x, const StorageView& y) {
+        return x.device() == y.device() && x.device_index() == y.device_index();
+      };
+      if ((!_activation_type || !residual) && !_trans_a && _trans_b && _alpha == 1 && _beta == 0
+          && musa::whisper_projections_enabled() && !cuda::use_true_fp16_gemm()
+          && a.dtype() == DataType::FLOAT16 && b.dtype() == a.dtype()
+          && c.dtype() == a.dtype() && bias->dtype() == a.dtype()
+          && a.device() == Device::CUDA && same_device(a, b) && same_device(a, c)
+          && same_device(a, *bias) && a.rank() >= 2 && b.rank() == 2
+          && a.dim(-1) == b.dim(1) && bias->size() == b.dim(0)) {
+        const dim_t n = b.dim(0);
+        const dim_t k = b.dim(1);
+        // Dense FP16 projections in Whisper small. Keep the existing GEMV
+        // implementation for a single row and the original GELU operation.
+        if ((k == 768 && (n == 768 || n == 2304 || n == 3072))
+            || (k == 3072 && n == 768)) {
+          const dim_t m = a.size() / k;
+          if (m > 1 && m <= 128 * 1500
+              && (!residual || (same_device(a, *residual) && residual->dtype() == a.dtype()
+                                && residual->size() == m * n))) {
+            auto shape = a.shape();
+            shape.back() = n;
+            c.resize(std::move(shape));
+            fp32_output_gemm(false, false, true, m, n, k, 1.f,
+                             a.data<float16_t>(), k, 0, b.data<float16_t>(), k, 0,
+                             0.f, c.data<float16_t>(), n, 0, 1, bias->data<float16_t>(),
+                             residual ? residual->data<float16_t>() : nullptr, _activation_type != nullptr);
+            return true;
+          }
+        }
+      }
+#endif
+      return gemv_fused_bias(_trans_a, _trans_b, _alpha, _beta,
+                             a, b, c, *bias, residual, _activation_type != nullptr);
+    }
   }
 
   template<>
@@ -986,6 +1078,24 @@ namespace ctranslate2 {
     const bool true_fp16 = cuda::use_true_fp16_gemm();
     const bool compatible = !true_fp16 && fp32_output_layout(transpose_a,transpose_b,m,n,k,
                                                             lda,ldb,ldc,stridea,strideb,stridec,batch_size);
+#ifdef CT2_MUSA_WHISPER_MP31
+    // Only single-query, contiguous FP16 attention in the scoped Whisper
+    // small batch path. Leave prefill, broadcast and other models on muBLAS.
+    if (compatible && !transpose_a && m == 1 && beta == 0.f
+        && batch_size >= 12 && batch_size <= 1536 && batch_size % 12 == 0
+        && stridea == k && strideb == n * k && stridec == n
+        && ((reinterpret_cast<uintptr_t>(a) | reinterpret_cast<uintptr_t>(b)) & 7) == 0
+        && musa::whisper_projections_enabled()) {
+      if (transpose_b && k == 64 && (n == 1500 || n <= 224) && alpha == 0.125f) {
+        musa::launch_whisper_attention<true>(a, b, c, batch_size, n);
+        return;
+      }
+      if (!transpose_b && n == 64 && (k == 1500 || k <= 224) && alpha == 1.f) {
+        musa::launch_whisper_attention<false>(a, b, c, batch_size, k);
+        return;
+      }
+    }
+#endif
     if (compatible) {
       fp32_output_gemm(true,transpose_a,transpose_b,m,n,k,alpha,a,lda,stridea,b,ldb,strideb,beta,c,ldc,stridec,batch_size);
     } else {
@@ -1239,3 +1349,7 @@ namespace ctranslate2 {
   DECLARE_FLOAT_IMPL(bfloat16_t)
 
 }
+
+#ifdef CT2_WITH_MUSA
+#  include "whisper_timestamp.cuh"
+#endif

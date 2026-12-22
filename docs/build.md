@@ -18,12 +18,12 @@ For an offline build from a read-only source mount, start with the [dependency i
 - A C++17 compiler (GCC was used for the validated builds).
 - `git`, and network access to fetch the submodules.
 - The vendor SDK for the target platform, including headers and libraries.
-- `pybind11` 2.13.6, `setuptools` and `wheel` to package the Python wheel.
+- `pybind11` (2.13.6 for PPU and MUSA, 3.0.0 for MLU, 3.0.2 for Ascend), `setuptools` and `wheel` to package the Python wheel.
 - `patchelf` if you need to fix the extension RUNPATH after the fact.
 
 ## 2. Get the source
 
-From an existing checkout, restore the seven recorded submodules before configuring CMake. For a new checkout of the [released version](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0), run `git clone --branch v1.0.0 --recurse-submodules https://github.com/ifly-audio-native/CTranslate2-sino.git` and `cd CTranslate2-sino`. The additional fixture and report tools in the [testing guide](testing.md) are available on main.
+From an existing checkout, restore the seven recorded submodules before configuring CMake. For a new checkout of the [released version](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.1), run `git clone --branch v1.0.1 --recurse-submodules https://github.com/ifly-audio-native/CTranslate2-sino.git` and `cd CTranslate2-sino`. The additional fixture and report tools in the [testing guide](testing.md) are available on main.
 
 ```bash
 git submodule update --init --recursive
@@ -187,8 +187,13 @@ Notes:
   export CT2_MLU_COMPARE_CNNL_CACHED_KV=1
   ```
 
-  With all compare variables at `0` the backend uses ordinary MLU attention;
-  other shapes use the standard path automatically.
+  The v1.0.1 wheel and source build use ordinary MLU attention for both decoder paths
+  throughout each FP16 Whisper `generate` call that starts with more than 64
+  prompts and `beam_size=1`. Encoder fusion stays eligible. Smaller calls can
+  still use cached KV attention. For encoder-only operation at every batch
+  size, set the last two variables to `0` before starting Python. With all
+  three set to `0`, the backend uses ordinary MLU attention.
+  See [MLU runtime settings](flash-attention.md) for the v1.0.0 wheel.
 - The install RPATH is deliberately empty. The vendor libraries stay external and
   the extension gets `$ORIGIN` when the wheel is packaged (section 9).
 
@@ -259,7 +264,7 @@ The Hygon package uses a vendor CT2 4.8.3 native library and includes OpenBLAS. 
 
 The release scripts read the numeric project version from [VERSION](../VERSION). Run `python3 scripts/project_version.py --build` to check it before compiling. See [wheel versions](release.md) for the upstream versions and platform suffixes.
 
-Run these commands from the repository root with CPython 3.10, setuptools, wheel, pybind11 2.13.6 and the appropriate toolchain. Choose only one backend. The PPU script builds its native library and applies the MKL preload and loader changes in a temporary staging tree. The other examples take the corresponding installation prefix from sections 5–7.
+Run these commands from the repository root with CPython 3.10, setuptools, wheel, pybind11 and the matching platform toolchain. Choose only one backend. The PPU script builds its native library and applies the MKL preload and loader changes in a temporary staging tree. The other examples take the corresponding installation prefix from sections 5–7.
 
 ```bash
 # PPU
@@ -272,7 +277,7 @@ python3.10 scripts/build/backend.py mlu install-mlu
 python3.10 scripts/build/backend.py ascend install-ascend
 ```
 
-The helper sets the platform local version (for example 4.9.3+musa.1.0.0), bundles the engine library, and inspects the extension's loader path with readelf. Verify local builds on the target device. The PPU script and frontend run with cached dependencies; MUSA, MLU and Ascend build with the vendor SDK images and cached build dependencies.
+The helper sets the platform local version (for example 4.9.3+musa.1.0.1), bundles the engine library, and inspects the extension's loader path with readelf. Verify local builds on the target device. The PPU script and frontend run with cached dependencies; MUSA, MLU and Ascend build with the vendor SDK images and cached build dependencies.
 
 ### Frontend
 
@@ -280,7 +285,7 @@ The helper sets the platform local version (for example 4.9.3+musa.1.0.0), bundl
 bash scripts/build/frontend.sh
 ```
 
-This independent build runs python3 and setuptools in faster-whisper. Supply the upstream Silero VAD asset in faster-whisper/faster_whisper/assets or let the script fetch it at the pinned URL and verify SHA256. The packaged asset remains outside source control. Use an empty build directory. The shared wheel goes into faster-whisper/dist. The frontend distribution version is 1.2.1+sino.1.0.0. The build scripts run scripts/build/finalize_wheel.py to include notices and regenerate RECORD. The module version remains 1.2.1.
+This independent build runs python3 and setuptools in faster-whisper. Supply the upstream Silero VAD asset in faster-whisper/faster_whisper/assets or let the script fetch it at the pinned URL and verify SHA256. The packaged asset remains outside source control. Use an empty build directory. The shared wheel goes into faster-whisper/dist. The frontend distribution version is 1.2.1+sino.1.0.1. The build scripts run scripts/build/finalize_wheel.py to include notices and regenerate RECORD. The module version remains 1.2.1.
 
 ### Validate
 

@@ -9,6 +9,8 @@ However, the API is quite low-level so we need to manipulate audio frames direct
 import gc
 import io
 import itertools
+import os
+import threading
 
 from typing import BinaryIO, Union
 
@@ -20,6 +22,17 @@ import numpy as np
 _AV_OPEN_KWARGS = (
     {"metadata_errors": "ignore"} if int(av.__version__.split(".")[0]) < 19 else {}
 )
+
+
+# Count within each decoding thread. A full collection after every clip
+# repeatedly traverses a large, mostly unchanged Python object graph.
+_gc_state = threading.local()
+
+
+def _collect_after_decode():
+    count = getattr(_gc_state, "count", 0) + 1
+    _gc_state.count = count
+    gc.collect(2 if count % 32 == 0 else 0)
 
 
 def decode_audio(
@@ -67,7 +80,10 @@ def decode_audio(
     # if that is a concern, please use ffmpeg directly as in here:
     # https://github.com/openai/whisper/blob/25639fc/whisper/audio.py#L25-L62
     del resampler
-    gc.collect()
+    if os.environ.get("CT2_BATCH_GC", "1").strip().lower() not in ("0", "off", "false", "no"):
+        _collect_after_decode()
+    else:
+        gc.collect()
 
     audio = np.frombuffer(raw_buffer.getbuffer(), dtype=dtype)
 

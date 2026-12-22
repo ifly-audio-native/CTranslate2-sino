@@ -8,7 +8,7 @@ Use a [dependency image](../docker/README.md) to build from source or mount the 
 
 Run the commands in Bash from the repository root. Use Linux, CPython 3.10 and one visible device. Keep a separate environment per platform. The [installation table](installation.md) maps each wheel to its SDK and Python device. For NVIDIA follow the CUDA build below.
 
-For a complete download of all 13 attachments from [v1.0.0](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.0), use this PPU example. For a selective download follow the [two-wheel procedure](installation.md#2-verify-and-install). Replace the PPU filename with the exact filename for your platform. On DCU also retain the Hygon notice and export `CT2_CUDA_ALLOW_FP16=1`.
+For a complete download of all 13 attachments from [v1.0.1](https://github.com/ifly-audio-native/CTranslate2-sino/releases/tag/v1.0.1), use this PPU example. For a selective download follow the [two-wheel procedure](installation.md#2-verify-and-install). Replace the PPU filename with the exact filename for your platform. On DCU also retain the Hygon notice and export `CT2_CUDA_ALLOW_FP16=1`.
 
 ```bash
 set -e
@@ -21,8 +21,8 @@ python3.10 -m venv .venv
   cd "$WHEELS" || exit 1
   sha256sum -c SHA256SUMS
 )
-python -m pip install "$WHEELS/ctranslate2-4.9.3+ppu.1.0.0-cp310-cp310-linux_x86_64.whl" \
-  "$WHEELS/faster_whisper-1.2.1+sino.1.0.0-py3-none-any.whl"
+python -m pip install "$WHEELS/ctranslate2-4.9.3+ppu.1.0.1-cp310-cp310-linux_x86_64.whl" \
+  "$WHEELS/faster_whisper-1.2.1+sino.1.0.1-py3-none-any.whl"
 python -m pip check
 ```
 
@@ -52,7 +52,7 @@ export LD_LIBRARY_PATH="$CTRANSLATE2_ROOT/lib:$CUDAToolkit_ROOT/lib64:${LD_LIBRA
 unset CT2_LOCAL_VERSION
 python -m pip install --no-build-isolation ./python
 bash scripts/build/frontend.sh
-python -m pip install ./faster-whisper/dist/faster_whisper-1.2.1+sino.1.0.0-py3-none-any.whl
+python -m pip install ./faster-whisper/dist/faster_whisper-1.2.1+sino.1.0.1-py3-none-any.whl
 export PLATFORM=nvidia DEVICE=cuda CUDA_VISIBLE_DEVICES=0
 python scripts/run_platform_tests.py --platform "$PLATFORM" --suite env
 ```
