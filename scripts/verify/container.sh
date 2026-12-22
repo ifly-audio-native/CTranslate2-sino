@@ -47,6 +47,7 @@ if [[ $platform != nvidia ]]; then
   "$py" -m pip install "${install[@]}" "/wheels/${pair[0]}" "/wheels/${pair[1]}"
   "$py" - <<'PY'
 from pathlib import Path
+import sys
 import ctranslate2
 import faster_whisper
 

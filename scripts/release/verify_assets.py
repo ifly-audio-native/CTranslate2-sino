@@ -13,17 +13,17 @@ from zipfile import ZipFile, BadZipFile
 # The offline verifier also runs with python -I, which omits the script directory.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from project_version import read_version
+from wheel_versions import HYGON_VERSION, backend_version
 
 PROJECT_VERSION = read_version()
-NOTICE = f"ctranslate2-4.8.3+hygon.{PROJECT_VERSION}-LICENSE-NOTICE.md"
+NOTICE = f"ctranslate2-{HYGON_VERSION}-LICENSE-NOTICE.md"
 DOCUMENTS = {"INSTALL.md", "FLASH_ATTENTION.md", "benchmark.md",
              "RELEASE_NOTES.md", "THIRD_PARTY_NOTICES.md"}
 WHEELS = {
-    f"ctranslate2-{version}+{vendor}.{PROJECT_VERSION}-cp310-cp310-linux_{arch}.whl"
-    for vendor, version, arch in [
-        ("ppu", "4.9.3", "x86_64"), ("musa", "4.9.3", "x86_64"),
-        ("mlu", "4.9.3", "x86_64"), ("ascend", "4.9.3", "aarch64"),
-        ("hygon", "4.8.3", "x86_64"),
+    f"ctranslate2-{backend_version(vendor, PROJECT_VERSION)}-cp310-cp310-linux_{arch}.whl"
+    for vendor, arch in [
+        ("ppu", "x86_64"), ("musa", "x86_64"), ("mlu", "x86_64"),
+        ("ascend", "aarch64"), ("hygon", "x86_64"),
     ]
 } | {f"faster_whisper-1.2.1+sino.{PROJECT_VERSION}-py3-none-any.whl"}
 
@@ -94,7 +94,8 @@ def check_wheel(path):
                              "spdlog.txt"):
                     require(z.read(lic + item).strip(), "Missing notice " + item)
                 if "+mlu." in version:
-                    require(z.read(lic + "oneDNN-LICENSE").strip(), "Missing oneDNN license")
+                    for item in ("oneDNN-LICENSE", "oneDNN-THIRD-PARTY-PROGRAMS"):
+                        require(z.read(lic + item).strip(), "Missing notice " + item)
     print("OK", path.name, len(rows), "entries")
 
 

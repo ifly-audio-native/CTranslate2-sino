@@ -849,3 +849,7 @@ namespace ctranslate2 {
   DECLARE_FLOAT_IMPL(bfloat16_t)
 
 }
+
+#ifdef CT2_WITH_PPU
+#  include "whisper_timestamp.cuh"
+#endif

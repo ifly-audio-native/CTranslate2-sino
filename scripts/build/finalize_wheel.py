@@ -31,6 +31,9 @@ def normalize(source, output):
         for item in sorted((ROOT / "licenses").glob("*.txt")):
             if item.name != "silero-vad.txt":
                 notices[item.name] = item.read_bytes()
+        if "+mlu." in source.name:
+            for name in ("oneDNN-LICENSE", "oneDNN-THIRD-PARTY-PROGRAMS"):
+                notices[name] = (ROOT / "licenses" / name).read_bytes()
 
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         result = Path(tmp) / output.name

@@ -20,6 +20,7 @@ SCRIPTS = ROOT / "scripts"
 sys.path[:0] = [str(SCRIPTS), str(SCRIPTS / "release"), str(SCRIPTS / "build"), str(SCRIPTS / "verify")]
 
 import project_version
+import wheel_versions
 import run_platform_tests as runner
 import transcribe
 import verify_pair
@@ -58,11 +59,11 @@ class VersionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "CT2_PROJECT_VERSION"):
                 project_version.build_version()
 
-    def test_changed_version_reaches_wheel_and_notice_names(self):
+    def test_version_change_preserves_vendor_wheel_and_notice(self):
         with TemporaryDirectory() as tmp:
             scripts = Path(tmp) / "scripts"
             (scripts / "release").mkdir(parents=True)
-            for filename in ("project_version.py", "release/verify_assets.py"):
+            for filename in ("project_version.py", "wheel_versions.py", "release/verify_assets.py"):
                 (scripts / filename).write_bytes((SCRIPTS / filename).read_bytes())
             (Path(tmp) / "VERSION").write_text("2.3.4", encoding="ascii")
             command = (
@@ -71,7 +72,21 @@ class VersionTests(unittest.TestCase):
             )
             names = subprocess.check_output([sys.executable, "-I", "-c", command], cwd=tmp, text=True)
             self.assertEqual(len(names.splitlines()), 7)
-            self.assertTrue(all(".2.3.4-" in name for name in names.splitlines()))
+            vendor = {n for n in names.splitlines() if "+hygon." in n}
+            self.assertEqual(vendor, {
+                "ctranslate2-4.8.3+hygon.1.0.0-cp310-cp310-linux_x86_64.whl",
+                "ctranslate2-4.8.3+hygon.1.0.0-LICENSE-NOTICE.md",
+            })
+            self.assertTrue(all(".2.3.4-" in n for n in names.splitlines() if n not in vendor))
+
+    def test_unknown_binary_vendor_is_rejected(self):
+        with self.assertRaises(ValueError):
+            wheel_versions.backend_version("invalid", "1.0.1")
+
+    def test_selective_check_in_isolated_python(self):
+        with TemporaryDirectory() as tmp:
+            subprocess.run([sys.executable, "-I", str(SCRIPTS / "release/verify_pair.py"), "--help"],
+                           cwd=tmp, check=True, capture_output=True)
 
     def test_new_version_requires_its_own_manifest(self):
         with TemporaryDirectory() as tmp, patch.object(verify_pair, "PROJECT_VERSION", "99.99.99"):
@@ -144,7 +159,7 @@ class EntryTests(unittest.TestCase):
         expected = {
             "ppu": ("cuda", f"4.9.3+ppu.{project}"), "musa": ("cuda", f"4.9.3+musa.{project}"),
             "npu": ("ascend", f"4.9.3+ascend.{project}"), "mlu": ("mlu", f"4.9.3+mlu.{project}"),
-            "dcu": ("cuda", f"4.8.3+hygon.{project}"), "nvidia": ("cuda", "4.9.3"),
+            "dcu": ("cuda", "4.8.3+hygon.1.0.0"), "nvidia": ("cuda", "4.9.3"),
         }
         self.assertEqual(set(expected), set(runner.DEVICES))
         for platform, (device, version) in expected.items():
@@ -178,7 +193,8 @@ class EntryTests(unittest.TestCase):
         for key, vendor in verify_pair.VENDORS.items():
             pair = verify_pair.filenames(key)
             version = project_version.read_version()
-            self.assertIn(f"+{vendor}.{version}-cp310-", pair[0])
+            suffix = "1.0.0" if key == "dcu" else version
+            self.assertIn(f"+{vendor}.{suffix}-cp310-", pair[0])
             self.assertEqual(pair[1], f"faster_whisper-1.2.1+sino.{version}-py3-none-any.whl")
             self.assertEqual(verify_pair.NOTICE in pair, key == "dcu")
         with TemporaryDirectory() as temp:

@@ -5,6 +5,10 @@
 
 #include "ctranslate2/ops/ops.h"
 #include "dispatch.h"
+#ifdef CT2_WITH_ASCEND
+#  include "ascend/tensor.h"
+#  include <aclnnop/aclnn_scatter.h>
+#endif
 
 namespace ctranslate2 {
 
@@ -31,6 +35,39 @@ namespace ctranslate2 {
         _ranges[num_ranges++] = range;
     }
     _ranges.resize(num_ranges);
+#ifdef CT2_WITH_ASCEND
+    // The caller already validated each interval. Avoid expanding long
+    // intervals to one int32 index per disabled token, and avoid a scalar
+    // maximum reduction followed by a device-to-host sync to get the extent.
+    if (_logits.device() == Device::ASCEND && ascend::whisper_batch_enabled()
+        && _logits.dtype() == DataType::FLOAT16 && _logits.rank() == 2
+        && _logits.size() <= std::numeric_limits<int32_t>::max()) {
+      const auto limit = _logits.size();
+      _flat_indices.clear();
+      for (const auto& r : _ranges) {
+        if (r.first < 0 || r.second > limit || r.first >= r.second)
+          throw std::invalid_argument("Invalid range of disabled tokens");
+        if (r.second - r.first >= 1024) {
+          primitives<Device::ASCEND>::fill(_logits.data<float16_t>() + r.first,
+                                           float16_t(_disable_value), r.second - r.first);
+        } else {
+          for (auto j = r.first; j < r.second; ++j)
+            _flat_indices.push_back(static_cast<int32_t>(j));
+        }
+      }
+      if (!_flat_indices.empty()) {
+        const dim_t n = _flat_indices.size();
+        StorageView indices({n}, _flat_indices, Device::ASCEND);
+        ascend::Tensor out(_logits.buffer(), DataType::FLOAT16, {limit});
+        ascend::Tensor idx(indices);
+        ascend::Scalar value{float16_t(_disable_value)};
+        ACLNN_RUN(aclnnInplaceScatterValue, out, 0, idx, value, 0);
+      }
+      _ranges.clear();
+      return;
+    }
+#endif
+
 
     dim_t num_indices = 0;
     for (const auto& range : _ranges)

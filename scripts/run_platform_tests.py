@@ -11,6 +11,7 @@ import re
 import sys
 
 from project_version import read_version
+from wheel_versions import backend_version
 
 PROJECT_VERSION = read_version()
 DEVICES = {"ppu": "cuda", "musa": "cuda", "mlu": "mlu", "npu": "ascend",
@@ -43,7 +44,7 @@ def environment(platform):
         require(ct_dist == backend and fw_dist in ("1.2.1", frontend),
                 "NVIDIA uses the source-built CUDA backend")
     else:
-        require(ct_dist == f"{backend}+{vendor}.{PROJECT_VERSION}" and fw_dist == frontend,
+        require(ct_dist == backend_version(vendor, PROJECT_VERSION) and fw_dist == frontend,
                 f"Install the selected v{PROJECT_VERSION} backend and shared frontend together")
         native = Path(ct.__file__).resolve().with_name("libctranslate2.so.4")
         mappings = Path("/proc/self/maps").read_text()

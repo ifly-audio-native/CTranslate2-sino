@@ -11,6 +11,29 @@
 
 namespace ctranslate2 {
   namespace mlu {
+    static thread_local bool in_whisper_batch = false;
+    static thread_local size_t greedy_batch_size = 0;
+
+    WhisperBatchScope::WhisperBatchScope(bool active, size_t batch_size)
+      : _previous(in_whisper_batch)
+      , _previous_greedy_batch_size(greedy_batch_size) {
+      in_whisper_batch = active;
+      greedy_batch_size = batch_size;
+    }
+
+    WhisperBatchScope::~WhisperBatchScope() {
+      in_whisper_batch = _previous;
+      greedy_batch_size = _previous_greedy_batch_size;
+    }
+
+    bool whisper_batch_active() {
+      return in_whisper_batch;
+    }
+
+    size_t whisper_greedy_batch_size() {
+      return greedy_batch_size;
+    }
+
     struct Context {
       int device;
       uint64_t seed = get_random_seed();
@@ -113,12 +136,23 @@ namespace ctranslate2 {
             throw std::bad_alloc();
           rounded *= 2;
         }
+        // A [128, 12, 1500, 64] half cross-KV tensor uses 281.25 MiB.
+        // Avoid rounding large blocks all the way up to the next power of
+        // two. Keep existing bins for small, frequently changing allocations.
+        const bool large = bytes >= (size_t(16) << 20) && whisper_batch_active();
+        if (large) {
+          const size_t step = rounded / 32;
+          rounded = ((bytes - 1) / step + 1) * step;
+        }
+        const size_t max_block = large ? rounded + rounded / 8
+          : rounded > std::numeric_limits<size_t>::max() / 2
+            ? std::numeric_limits<size_t>::max() : rounded * 2;
         std::lock_guard<std::mutex> lock(_mutex);
         auto it = _free.lower_bound(Key(index, stream, rounded));
         void *ptr = nullptr;
         size_t allocated = rounded;
         if (it != _free.end() && std::get<0>(it->first) == index &&
-            std::get<1>(it->first) == stream && std::get<2>(it->first) <= rounded * 2) {
+            std::get<1>(it->first) == stream && std::get<2>(it->first) <= max_block) {
           allocated = std::get<2>(it->first);
           _cached_bytes[index] -= allocated;
           ptr = it->second.back();

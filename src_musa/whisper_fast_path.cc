@@ -8,6 +8,7 @@
 namespace ctranslate2::musa {
   namespace {
     thread_local bool encoder_softmax = false;
+    thread_local bool projections = false;
 
     bool configured_exact_softmax() {
       static const bool enabled = [] {
@@ -30,6 +31,19 @@ namespace ctranslate2::musa {
 
   WhisperFastPathScope::~WhisperFastPathScope() {
     encoder_softmax = _previous;
+  }
+
+  WhisperProjectionScope::WhisperProjectionScope(bool enabled)
+    : _previous(projections) {
+    projections = enabled;
+  }
+
+  WhisperProjectionScope::~WhisperProjectionScope() {
+    projections = _previous;
+  }
+
+  bool whisper_projections_enabled() {
+    return projections;
   }
 
   bool whisper_exact_softmax_enabled() {

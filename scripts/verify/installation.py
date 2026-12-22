@@ -11,6 +11,7 @@ from faster_whisper import WhisperModel
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from project_version import read_version
+from wheel_versions import backend_version
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("platform", choices=["ppu", "musa", "mlu", "npu", "dcu"])
@@ -28,7 +29,7 @@ fw_dist = md.version("faster-whisper")
 if ct.__version__ != upstream or fw.__version__ != "1.2.1":
     sys.exit("Unexpected module versions")
 project = read_version()
-if ct_dist != f"{upstream}+{vendor}.{project}" or fw_dist != f"1.2.1+sino.{project}":
+if ct_dist != backend_version(vendor, project) or fw_dist != f"1.2.1+sino.{project}":
     sys.exit(f"Unexpected distribution versions: {ct_dist} / {fw_dist}")
 device = {"mlu": "mlu", "npu": "ascend"}.get(args.platform, "cuda")
 if device == "cuda":
